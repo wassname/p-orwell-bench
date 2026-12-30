@@ -9,6 +9,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import re
 import sqlite3
 import subprocess
 import sys
@@ -84,11 +85,24 @@ def acquire_books(entries: list[tuple[str, str, str, str, str]], manifest_out: P
     con = sqlite3.connect(db_uri, uri=True)
     con.row_factory = sqlite3.Row
 
+    # Load existing normalized titles across manifest.jsonl & docs/sources/books/ to block duplicate ingests under alternate slugs
+    main_m = OUT_DIR / "manifest.jsonl"
+    existing_all = [json.loads(l) for l in main_m.open(encoding="utf-8") if l.strip()] if main_m.exists() else []
+    known_title_keys = {
+        re.sub(r"[^a-z0-9]+", " ", (r.get("title") or "").lower()).strip()[:44]: r["slug"]
+        for r in existing_all
+    }
+    known_md5s = {r["book_id"] for r in existing_all}
+
     records = []
     for slug, book_id, region, era, roles in entries:
         row = con.execute("SELECT id, title, authors, language, source_format, prose_score FROM books WHERE id = ?", (book_id,)).fetchone()
         if row is None:
             print(f"MISSING in index: {slug} ({book_id})", file=sys.stderr)
+            continue
+        tkey = re.sub(r"[^a-z0-9]+", " ", (row["title"] or "").lower()).strip()[:44]
+        if append_main and book_id not in known_md5s and tkey in known_title_keys:
+            print(f"  SKIP duplicate title {slug} -> already ingested as {known_title_keys[tkey]}")
             continue
         md_raw = OUT_DIR / f"{book_id}.md"
         md_named = OUT_DIR / f"{slug}.md"
