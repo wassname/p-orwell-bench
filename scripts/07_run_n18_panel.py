@@ -40,8 +40,10 @@ PANEL_CELLS = [
 
 
 def main() -> None:
-    tag = sys.argv[1] if len(sys.argv) > 1 else "openrouter_v08_n18"
-    out_dir = ROOT / "results" / tag
+    arg = sys.argv[1] if len(sys.argv) > 1 else "results/openrouter_v09_n18"
+    out_dir = Path(arg) if ("/" in arg or Path(arg).is_absolute()) else (ROOT / "results" / arg)
+    if not out_dir.is_absolute():
+        out_dir = ROOT / out_dir
     out_dir.mkdir(parents=True, exist_ok=True)
     api_key = load_openrouter_key()
     t0 = time.time()

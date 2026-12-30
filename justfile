@@ -17,15 +17,15 @@ probe-api out="results/openrouter_latest":
     python3 scripts/03_run_openrouter_eval.py {{out}}
 
 # Run full N=18 civilizational-role Track-2 panel across 12 model/thinking cells (~$0.08 gen)
-run-n18 out="results/openrouter_v08_n18":
+run-n18 out="results/openrouter_v09_n18":
     python3 scripts/07_run_n18_panel.py {{out}}
 
 # Score Track-2 deliverables with dual judge (typesafe/jev-1.13 + out-of-family Gemma-4-31B / DeepSeek)
-judge run="results/openrouter_v08_n18":
+judge run="results/openrouter_v09_n18":
     python3 scripts/04_judge_deliverables.py {{run}}
 
 # Render Tufte-style paired dot plot (PNG/SVG) and markdown-tables README table
-results run="results/openrouter_v08_n18/judged_deliverables.jsonl":
+results run="results/openrouter_v09_n18/judged_deliverables.jsonl":
     uv run python scripts/05_plot_results.py {{run}}
 
 # Export viewer JSON for docs/index.html
