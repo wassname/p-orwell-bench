@@ -675,3 +675,17 @@ footer.page-foot {
   font-size: 0.8rem;
   color: var(--muted);
 }
+.orwell-colophon {
+  display: table;
+  background: transparent;
+  border: none;
+  margin: 1.6rem auto 0.25rem;
+  padding: 0;
+  text-align: left;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  line-height: 1.18;
+  color: #8a8a84;
+  white-space: pre;
+  overflow: visible;
+}
