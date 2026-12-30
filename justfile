@@ -21,7 +21,7 @@ judge run="results/openrouter_v04_deliv" model="deepseek/deepseek-v4.1-flash-121
     python3 scripts/04_judge_deliverables.py {{run}} {{model}}
 
 # Render Tufte-style PNG/SVG figure and markdown-tables README table
-results run="results/openrouter_v06_deliv/judged_deliverables.jsonl":
+results run="results/openrouter_v08_n18/judged_deliverables.jsonl":
     /workspace/2026/text-adventure-moral/.venv/bin/python scripts/05_plot_results.py {{run}}
 
 # Run zero-GPU schema, verbatim-quote, parser, and metric unit tests (<1s)
