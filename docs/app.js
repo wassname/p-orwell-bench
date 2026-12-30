@@ -396,8 +396,14 @@
       }
     }
 
+    const BADGE_DODGE = view === "quality_scatter" ? {
+      "z-ai/glm-5.3-flash": { nx: 0, ny: -5.5 },
+      "deepseek/deepseek-v4.1-flash": { nx: 0, ny: 5.5 },
+    } : {};
+
     const pts = shown.map((m) => {
-      const cx = px(getX(m)), cy = py(getY(m));
+      const dg = BADGE_DODGE[m.model] || { nx: 0, ny: 0 };
+      const cx = px(getX(m)) + dg.nx, cy = py(getY(m)) + dg.ny;
       taken.push(box(cx, cy, RING * 2 + 4, RING * 2 + 4));
       return { m, cx, cy };
     });
@@ -428,7 +434,7 @@
       "deepseek/deepseek-v4.1-flash": { dx: -104, dy: 4 },
       "anthropic/claude-haiku-5.5": { dx: -72, dy: 6 },
       "mistralai/mistral-large-4-0": { dx: -68, dy: 2 },
-      "qwen/qwen3.5-122b-a10b": { dx: 18, dy: -24 },
+      "qwen/qwen3.5-122b-a10b": { dx: 44, dy: -22 },
       "openai/gpt-5-mini": { dx: -24, dy: 34 },
       "deepseek/deepseek-v4-pro": { dx: 76, dy: 4 },
       "x-ai/grok-4.20": { dx: 58, dy: 0 },

@@ -5,3 +5,4 @@ __pycache__/
 .ruff_cache/
 scripts/scratch/
 tests/tdd/
+uv.lock
