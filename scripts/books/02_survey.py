@@ -210,11 +210,11 @@ def main() -> None:
             authors = raw.get("author", "Unknown")
             era = str(raw.get("edition") or "modern")
             region = "global"
-        norm_t = re.sub(r"[^a-z0-9]+", " ", (raw.get("title") or slug).lower()).strip()
+        norm_t = re.sub(r"^the\s+", "", re.sub(r"[^a-z0-9]+", " ", (raw.get("title") or slug).lower()).strip())
         # Prefer primary copy over _retail / _calibre duplicates unless explicitly requested via --only-slugs
         if only_set and slug not in only_set:
             continue
-        if not only_set and norm_t in seen_titles:
+        if not only_set and (norm_t in seen_titles or slug.endswith(("_retail", "_calibre"))):
             continue
         seen_titles.add(norm_t)
         books.append({
