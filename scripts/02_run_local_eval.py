@@ -12,7 +12,8 @@ from p_orwell.eval_local import run_pilot
 
 
 def main() -> None:
-    out_dir = ROOT / "results/local_v01"
+    tag = sys.argv[1] if len(sys.argv) > 1 else "local_v02"
+    out_dir = ROOT / "results" / tag
     run_pilot(ROOT / "data/items.jsonl", out_dir)
     print("\n" + summarize_run(out_dir))
 
