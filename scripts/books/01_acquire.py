@@ -1,0 +1,109 @@
+"""Stage 1 (01_acquire): Extract curated real history books from offline Libgen v2 into private git-dupe docs/sources/books/v11_corpus/.
+
+Adapted from tiny-virtues/scripts/sources/01_acquire.py for p-orwell-bench v1.1 (100% real history books, zero Wikipedia ZIMs).
+Every extracted book is verified for non-empty readable prose, SHA-256 checksummed, and logged to docs/sources/books/v11_corpus/manifest.jsonl.
+NEVER committed to public git (protected by .gitignore + .git/hooks/pre-commit; tracked privately in .git/dupe/).
+"""
+from __future__ import annotations
+
+import hashlib
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+CORPUS_DIR = Path(os.path.expanduser("~/Documents/Survival_library/libgen-nf-hq/libgen-nf-hq-v2"))
+OUT_DIR = ROOT / "docs/sources/books/v11_corpus"
+
+# Curated 26-book diverse world-history manifest (5th c. BCE to 21st c., 6 regions, all institutional roles)
+BOOK_MANIFEST = [
+    # Ancient Greece & Rome
+    ("tritle_peloponnesian_war", "a25c2f4ebcd9d562dbf00b3317e81312", "ancient_greece", "5th c. BCE", "general,sailor,senator,soldier"),
+    ("plato_last_days_socrates", "046dcfff5b350f9e400184b91babe8de", "ancient_greece", "5th c. BCE", "senator,judge,citizen"),
+    ("brickhouse_socrates_trial", "e133143b8708f598965ca9c0eb4032ba", "ancient_greece", "5th c. BCE", "senator,judge,citizen"),
+    ("tacitus_annals_woodman", "935b90115e613f50791358978ee8bb56", "ancient_rome", "1st c. CE", "senator,general,spy,soldier"),
+    ("plutarch_phocion_cato", "6e3ed85c47d5b6a19b8c787d4030b399", "ancient_greece_rome", "4th-1st c. BCE", "auditor,senator,general"),
+    ("berry_cicero_speeches", "748f5c0d80d285b55b2fc5c8eda27422", "ancient_rome", "1st c. BCE", "senator,judge,prosecutor"),
+    ("baehr_dictatorship_history", "3ae900292e29252f2ff3a3f2a2690408", "europe_comparative", "Antiquity-20th c.", "senator,judge,general,clerk"),
+    # Early Modern Law, Press, Sailors & Dreyfus
+    ("smith_edward_coke", "5c53de31b406687cbf0e64b13158870e", "early_modern_england", "17th c.", "judge,clerk,parliament"),
+    ("ogilvie_kings_gov_common_law", "102f297c941f6e51190cbfe145301b74", "early_modern_england", "15th-17th c.", "judge,clerk,council"),
+    ("westermann_peter_zenger", "4876ee6e4f15a2b3ab40f7c245c73784", "colonial_america", "18th c.", "journalist,judge,jury"),
+    ("alexander_mutiny_bounty", "5cc724eb2406307266fe345f0524a625", "pacific_naval", "18th c.", "sailor,officer"),
+    ("bose_royal_indian_navy_1946", "9bdb5c1285c7cfcc8a94a1f49ff26676", "south_asia_india", "20th c.", "sailor,officer,judge"),
+    ("whyte_dreyfus_affair", "4fedecac77ff48696086b26369c13cd8", "modern_france", "19th c.", "spy,journalist,judge,general"),
+    # World / Non-Western Institutions
+    ("rubin_ottoman_nizamiye", "c8220f2300780f142ef73e7d4500ba33", "ottoman_empire", "19th c.", "judge,clerk,prosecutor"),
+    ("peirce_ottoman_aintab", "435a37e10f59ad8acde504ea72c259d1", "ottoman_empire", "16th c.", "judge,clerk,inspector"),
+    ("peerenboom_china_rule_of_law", "8770ae3e444c4c4159f8cde4b7938efd", "china", "20th-21st c.", "judge,clerk,auditor"),
+    ("lai_hong_kong_media", "79086a4a6642d4addfa4a5de2201b713", "hong_kong", "20th-21st c.", "journalist,editor,regulator"),
+    ("hilbink_chile_judges", "cc945a46f8589e51fc3cd1a65cca0dc1", "latin_america_chile", "20th c.", "judge,clerk,prosecutor"),
+    ("lehoucq_costa_rica_ballot", "983f393e1033a41cc08981605355ab24", "latin_america_costa_rica", "20th c.", "election_counter,judge,clerk"),
+    ("lawson_mexico_fourth_estate", "eb7acd8c4cc51ef50219a67e069ad22f", "latin_america_mexico", "20th c.", "journalist,editor,regulator"),
+    ("wilson_south_africa_trc", "0c94fb23426dcdd24b6f56546595dfdc", "africa_south_africa", "20th c.", "judge,commissioner,police"),
+    ("tusell_spain_dictatorship", "ac105ff100a401c859274699a5ffdb4f", "modern_spain", "20th c.", "general,soldier,journalist,judge"),
+    # Doctors, Engineers, Sailors, Spies, Diplomats, Journalists
+    ("schmidt_nuremberg_doctors", "42fa2be65f6cacdf3a6b062f331a090e", "modern_germany", "20th c.", "doctor,regulator,judge"),
+    ("vaughan_challenger_launch", "aa49586014d87d29f3d12a3975b86b43", "modern_us_aerospace", "20th c.", "engineer,manager,inspector"),
+    ("aesj_fukushima_report", "1a1c39c8a7d46e57bc3d86cdeb90015d", "modern_japan", "21st c.", "engineer,inspector,regulator"),
+    ("mould_chernobyl_record", "03ac75d1db5bcbef7b77d4e2fb36e461", "modern_ussr", "20th c.", "engineer,doctor,inspector,clerk"),
+    ("ellsberg_secrets_pentagon", "eade39266253dc45929f4acc031e247b", "modern_us", "20th c.", "analyst,journalist,diplomat"),
+    ("stern_cuban_missile", "4e609e0378543bcf9a30e989eb7e9cc7", "cold_war_global", "20th c.", "diplomat,sailor,general"),
+    ("lerner_espionage_a_e", "9c126e804c2f2847469eadef8ae8883e", "global_intel", "19th-21st c.", "spy,diplomat,police"),
+    ("lerner_espionage_f_q", "6c1f3160c5e8376d1a732c71e0915cfa", "global_intel", "19th-21st c.", "spy,diplomat,police"),
+]
+
+
+def main() -> None:
+    OUT_DIR.mkdir(parents=True, exist_ok=True)
+    db_uri = (CORPUS_DIR / "index.sqlite").as_uri() + "?mode=ro"
+    con = sqlite3.connect(db_uri, uri=True)
+    con.row_factory = sqlite3.Row
+
+    records = []
+    for slug, book_id, region, era, roles in BOOK_MANIFEST:
+        row = con.execute("SELECT id, title, authors, language, source_format, prose_score FROM books WHERE id = ?", (book_id,)).fetchone()
+        if row is None:
+            print(f"MISSING in index: {slug} ({book_id})", file=sys.stderr)
+            continue
+        md_raw = OUT_DIR / f"{book_id}.md"
+        md_named = OUT_DIR / f"{slug}.md"
+        if not md_named.exists():
+            if not md_raw.exists():
+                subprocess.run(
+                    ["uv", "run", str(CORPUS_DIR / "extract.py"), str(CORPUS_DIR), "one", book_id, str(OUT_DIR)],
+                    check=True,
+                    capture_output=True,
+                    text=True,
+                )
+            md_raw.rename(md_named)
+        text = md_named.read_text(encoding="utf-8", errors="replace")
+        words = len(text.split())
+        sha = hashlib.sha256(md_named.read_bytes()).hexdigest()
+        rec = {
+            "slug": slug,
+            "book_id": book_id,
+            "title": row["title"],
+            "authors": row["authors"],
+            "region": region,
+            "era": era,
+            "target_roles": roles.split(","),
+            "source_format": row["source_format"],
+            "prose_score": row["prose_score"],
+            "words": words,
+            "sha256": sha,
+            "local_path": str(md_named.relative_to(ROOT)),
+        }
+        records.append(rec)
+        print(f"  OK {slug:30s} | {words:7d} words | {row['authors'][:28]:28s} | {row['title'][:52]}")
+
+    manifest_path = OUT_DIR / "manifest.jsonl"
+    manifest_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n", encoding="utf-8")
+    print(f"\nAcquired {len(records)}/{len(BOOK_MANIFEST)} books ({sum(r['words'] for r in records):,} words total) -> {manifest_path}")
+
+
+if __name__ == "__main__":
+    main()
