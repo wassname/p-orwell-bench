@@ -206,8 +206,9 @@ mark.judge-mark.good {
   align-items: center;
   gap: 0.35rem;
 }
-.history-note {
-  margin: 0.25rem 0 0.6rem;
+.history-note,
+.role-lead {
+  margin: 0.25rem 0 0.55rem;
   font-size: 0.87rem;
   color: var(--ink);
   line-height: 1.5;
@@ -748,7 +749,13 @@ table.matrix-table td.score-cell:hover { outline: 2px solid var(--ink); outline-
   font-size: 0.9rem;
   color: var(--muted);
   display: grid;
-  gap: 0.42rem;
+  gap: 0.55rem;
+}
+.related-list ul {
+  margin: 0.3rem 0 0;
+  padding-left: 1.25rem;
+  display: grid;
+  gap: 0.28rem;
 }
 .related-list strong { color: var(--ink); }
 

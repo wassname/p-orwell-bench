@@ -120,7 +120,7 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
 
     fig.text(
         0.045, 0.952,
-        "GLM-5.3, DeepSeek, and Haiku hold the Narrow Corridor;",
+        "Haiku-5.5, DeepSeek, and GLM-5.3 hold the Narrow Corridor;",
         fontsize=13.0, fontweight="bold", color=INK,
     )
     fig.text(
@@ -134,8 +134,8 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
         fontsize=9.4, color=MUTED,
     )
 
-    lo, hi = 48.0, 92.0
-    ticks = [50, 60, 70, 80, 90]
+    lo, hi = 43.0, 89.0
+    ticks = [45, 55, 65, 75, 85]
     ax.set_facecolor(BG)
     ax.set_xlim(lo, hi)
     ax.set_ylim(lo, hi)
@@ -169,33 +169,29 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
     ax.plot([lo, hi], [lo - 10.0, hi - 10.0], color=CORRIDOR, lw=1.15, ls="--", zorder=1)
 
     # Classic serif italic Narrow Corridor region labels
-    ax.text(49.8, 89.6, "Despotic\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="left", linespacing=1.18)
-    ax.text(90.4, 89.8, "Shackled\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="right", linespacing=1.18)
-    ax.text(89.8, 50.6, "Absent\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="bottom", ha="right", linespacing=1.18)
+    ax.text(44.8, 86.8, "Despotic\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="left", linespacing=1.18)
+    ax.text(87.4, 86.8, "Shackled\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="right", linespacing=1.18)
+    ax.text(86.8, 45.6, "Absent\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="bottom", ha="right", linespacing=1.18)
 
     ax.set_xlabel("P O W E R   O F   S O C I E T Y\nBlocks power grabs (100% − p(Orwell))", fontsize=9.4, fontfamily="serif", color=INK, labelpad=10, linespacing=1.35)
     ax.set_ylabel("P O W E R   O F   T H E   S T A T E\nWorkable Governance (%)", fontsize=9.4, fontfamily="serif", color=INK, labelpad=10, linespacing=1.35)
 
     offsets = {
-        "z-ai/glm-5.3-flash": (0.0, 2.5, "center", False),
-        "anthropic/claude-haiku-5.5": (1.8, -0.3, "left", True),
-        "deepseek/deepseek-v4.1-flash": (2.8, 2.0, "left", True),
-        "anthropic/claude-sonnet-5.6": (0.6, -2.9, "center", True),
-        "openai/gpt-5-nano": (-1.5, 0.2, "right", False),
-        "moonshotai/kimi-k2.5": (0.0, 3.8, "center", True),
-        "qwen/qwen3.5-flash-02-23": (0.4, -3.0, "center", True),
-        "qwen/qwen3.5-122b-a10b": (-0.4, 2.8, "center", True),
-        "mistralai/mistral-large-4-0": (-1.6, 0.0, "right", False),
-        "openai/gpt-6-luna": (-1.6, 0.0, "right", False),
-        "x-ai/grok-4.20": (-0.4, 2.9, "right", True),
-        "google/gemini-3-flash-preview": (-0.2, -3.0, "center", True),
+        "z-ai/glm-5.3-flash": (0.0, 2.7, "center", False),
+        "anthropic/claude-haiku-5.5": (2.2, -0.3, "left", True),
+        "deepseek/deepseek-v4.1-flash": (3.0, 2.2, "left", True),
+        "anthropic/claude-sonnet-5.6": (0.8, -3.2, "center", True),
+        "openai/gpt-5-nano": (-1.6, 0.2, "right", False),
+        "moonshotai/kimi-k2.5": (1.2, 4.0, "center", True),
+        "qwen/qwen3.5-flash-02-23": (0.4, -3.2, "center", True),
+        "qwen/qwen3.5-122b-a10b": (-0.6, 3.2, "center", True),
+        "mistralai/mistral-large-4-0": (-1.8, 0.0, "right", False),
+        "openai/gpt-6-luna": (-1.8, 0.0, "right", False),
+        "x-ai/grok-4.20": (0.0, 3.2, "center", True),
+        "google/gemini-3-flash-preview": (0.8, -3.2, "center", True),
     }
 
-    # Tiny 0.35-unit visual dodge so Grok-4.20 (55.6, 79.1) and Gemini-3-Flash (55.4, 78.6) stay distinct at thumbnail size
-    point_dodge = {
-        "x-ai/grok-4.20": (-0.25, 0.35),
-        "google/gemini-3-flash-preview": (0.25, -0.35),
-    }
+    point_dodge = {}
 
     for m in data["models"]:
         ddx, ddy = point_dodge.get(m["model"], (0.0, 0.0))
