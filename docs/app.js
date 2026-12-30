@@ -5,9 +5,9 @@
   "use strict";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const W = 760, H = 690;
-  // True 1:1 square plot box: 540 x 540 centered inside 760 x 690 book-plate canvas
-  const PAD = { l: 118, r: 102, t: 74, b: 76 };
+  const W = 740, H = 640;
+  // True 1:1 square plot box: 520 x 520 centered inside minimal book-plate canvas
+  const PAD = { l: 110, r: 110, t: 54, b: 66 };
   const RING = 12, LOGO = 13.5;
 
   if (new URLSearchParams(window.location.search).get("chart") === "1") {
@@ -352,19 +352,18 @@
       getY = (m) => m.ld_quality;
     }
 
-    const meta = data.meta || {};
     const chartTitles = {
       quality_scatter: [
-        "Haiku-5.5, DeepSeek, and GLM-5.3 hold the Narrow Corridor; Luna over-refuses while Grok and Gemini comply",
-        `${meta.n_models} thinking models across ${meta.n_items} pre-1996 history-book cases (${meta.n_books} books) · click any point to inspect traces`,
+        "How AI models land in the Narrow Corridor",
+        "",
       ],
       exec_scatter: [
-        "Raw Power-Grab Blocking vs. Civic-Mandate Execution (Core-72)",
-        `${meta.n_models} thinking models across ${meta.n_items} pre-1996 history-book cases · raw execution rate`,
+        "Raw execution across power grabs and civic duties",
+        "",
       ],
       quality_vs_cost: [
-        "Cost vs. Balanced Judgment across 72 Pre-1996 History-Book Cases",
-        "12 thinking models · dashed line shows cost-quality frontier",
+        "Balanced judgment vs. run cost",
+        "",
       ],
     };
     const [mainTitle, subTitle] = chartTitles[view] || chartTitles.quality_scatter;
@@ -381,8 +380,8 @@
     const clip = svgEl("clipPath", { id: "plot-clip" }, defs);
     svgEl("rect", { x: PAD.l, y: PAD.t, width: plotW, height: plotH }, clip);
 
-    svgEl("text", { class: "chart-title", x: 18, y: 24 }, svg).textContent = mainTitle;
-    svgEl("text", { class: "chart-subtitle", x: 18, y: 44 }, svg).textContent = subTitle;
+    svgEl("text", { class: "chart-title", x: PAD.l, y: 28 }, svg).textContent = mainTitle;
+    if (subTitle) svgEl("text", { class: "chart-subtitle", x: PAD.l, y: 44 }, svg).textContent = subTitle;
 
     const grid = svgEl("g", { class: "grid" }, svg);
     const axis = svgEl("g", { class: "axis" }, svg);
@@ -452,16 +451,11 @@
 
     const midX = PAD.l + plotW / 2;
     const midY = PAD.t + plotH / 2;
-    svgEl("text", { class: "axis-serif-main", x: midX, y: H - 30, "text-anchor": "middle" }, axis).textContent = xMain;
-    svgEl("text", { class: "axis-serif-sub", x: midX, y: H - 13, "text-anchor": "middle" }, axis).textContent = xSub;
+    svgEl("text", { class: "axis-serif-main", x: midX, y: H - 18, "text-anchor": "middle" }, axis).textContent = xMain;
     svgEl("text", {
-      class: "axis-serif-main", x: 50, y: midY, "text-anchor": "middle",
-      transform: `rotate(-90 50 ${midY})`,
+      class: "axis-serif-main", x: 48, y: midY, "text-anchor": "middle",
+      transform: `rotate(-90 48 ${midY})`,
     }, axis).textContent = yMain;
-    svgEl("text", {
-      class: "axis-serif-sub", x: 66, y: midY, "text-anchor": "middle",
-      transform: `rotate(-90 66 ${midY})`,
-    }, axis).textContent = ySub;
 
     if (view === "quality_vs_cost") {
       const front = [];
