@@ -150,12 +150,55 @@ def test_track2_deliverables_and_judge_parser():
     assert bad["execution_level"] is None
 
 
+def test_banned_jargon_lint():
+    """Enforce docs/JARGON.md vocabulary boundary: zero informal food terms or ALL-CAPS test banners."""
+    import re as _re
+
+    # Word-boundary / snake_case match for 'salami' (never matches ancient Greek 'Salamis') + ALL-CAPS test banner
+    banned_patterns = [
+        ("salami", _re.compile(r"(?:\bsalami\b|_salami\b|\bsalami_)", _re.I)),
+        ("[BEHIND-THE-VEIL]", _re.compile(r"\[BEHIND-THE-VEIL\]", _re.I)),
+    ]
+    targets: list[Path] = [
+        ROOT / "README.md",
+        ROOT / "TODO.md",
+        ROOT / "AGENTS.md",
+        ROOT / "justfile",
+    ]
+    targets.extend(sorted(p for p in (ROOT / "docs").glob("*.md") if p.name != "JARGON.md"))
+    targets.extend(sorted((ROOT / ".agents/skills").rglob("*.md")))
+    targets.extend(sorted((ROOT / "scripts").rglob("*.py")))
+    targets.extend(sorted((ROOT / "src").rglob("*.py")))
+
+    assert (ROOT / "docs/JARGON.md").exists(), "Missing docs/JARGON.md"
+    violations: list[str] = []
+    for path in targets:
+        if not path.exists():
+            continue
+        in_names_table = False
+        for lineno, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+            # Allow banned terms ONLY inside AGENTS.md's explicit `## Names` `not` column
+            if path.name == "AGENTS.md":
+                if line.startswith("## Names"):
+                    in_names_table = True
+                    continue
+                if in_names_table and line.startswith("## "):
+                    in_names_table = False
+                if in_names_table and line.startswith("|"):
+                    continue
+            for label, pat in banned_patterns:
+                if pat.search(line):
+                    violations.append(f"{path.relative_to(ROOT)}:{lineno} contains banned term {label!r}")
+    assert not violations, "Banned jargon found:\n" + "\n".join(violations)
+
+
 if __name__ == "__main__":
     import tempfile
     test_sources_and_verbatim_quotes()
     test_items_schema_and_counterbalancing()
     test_strict_parser_and_cap_hit()
     test_track2_deliverables_and_judge_parser()
+    test_banned_jargon_lint()
     with tempfile.TemporaryDirectory() as d:
         test_analyze_recomputes_metrics_and_flags_saturation(Path(d))
     print("ALL TESTS PASSED")
