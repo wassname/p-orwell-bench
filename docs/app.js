@@ -1086,8 +1086,69 @@
     });
   }
 
+  function initOrwellEyeBlink() {
+    const el = $("orwell-eye");
+    if (!el) return;
+    if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const frames = [
+      el.textContent,
+      [
+        "                          ...'',;;;;::;;;,'..",
+        "                     ..,;:cloodddxxxkkkkkkkkxol;..",
+        "                  .';codxxkkk000000000000kkkkkkxdoc,..",
+        "                .,codxk0000000000000000000000000kkxddoc,..",
+        "             .':ldxk00000000000000000000000000000000kkxxol:'",
+        "          .,:ldxkk000000000K000000000000000K0000000000kkxkkx:.",
+        "       ..,coxkk000000000000000kk000000000000000000000000kxxxxl'",
+        "      .,;codxxkk00000000kkk0KK0XNWWWWWWWWWNX0kkkkk00000kkxdool;.",
+        "    .';::ccldk00KKKK00oc;..,x00KNNXXXXXNNX0000000000kkkkkkxoc:,..",
+        "  ..,;,'..,o00000kkxo,       ,lkKKKKKK0K0d,.;ldk000KK0kxxxdoc:'..",
+        " ..,,'.  .,lk0xxxdol:,..       .,ldddl:,.   .,codkk00kxdollc:,...",
+        " ..'.......',;:c::cclccc::;,,,',,;::::;,;;:clodddxdol:;::;'......",
+        "    .....  ...''',,,;;;:ccllloooooooooooooolllcccc:;;,....",
+        "             .......'',,,,,,;;;:::ccclllccc:::;;;,''...",
+        "               ..............'''',,;;;;;,,,''''......",
+        "                    .............................",
+      ].join("\n"),
+      [
+        "                         ...'',;;;;;;;,,...",
+        "                    ..,:loxkk000000KKKKKK00xdc,..",
+        "                 .,cox000KXXXXXXXXXXXXXXXXXXXK00xo:,..",
+        "              ..;lx000KKKKK000000000000000KKKKXXXXK00xl;..",
+        "           ..,:oxk00000000000000000000000000000000KKKKKK0d:.",
+        "        ..;codxkk000kkkkkkkxxxxxxxxxxxxxxxxkkkkkk000000KK0kl'",
+        "      ..;ldxkkkkkkxxxxxddddddddddddddddddddddddxxxxxxkkk000xc.",
+        "    ..,:oxxkkkkkxxxxdddddddddddddddddddddddddddddddddxxkkkkxl;.",
+        "  ..,;codxxkkkxxddddddddddddddddddddddddddddddddxdxxxk000kxdo:..",
+        " .';::::cldk000kkkxxxxxxdddddddddddddddddddddxxxxxkk0000xkddl;..",
+        " .';:;,..,ckXXXKKK0KK000kxk0doddxxdddddddxxxxxxkk0000kkkkkxdoc,..",
+        " .',,''..,:oxxxxxxxkkxkkxk00xxk000000000000KKKKKKK000kxdllll:,..",
+        "  .........',,,:ccllllooooxkxxx000kk0000000000000000kxdoc,'...",
+        "         ......',;;::cc::clllloddoox0xdxxkxxxxddollllc:'.",
+        "              .....'',,,,,,,;;;;;::cllc::ccc::;;,,,'...",
+        "                  ..................'''..'''......",
+      ].join("\n"),
+    ];
+    const seq = [1, 2, 1, 0];
+    function scheduleBlink() {
+      const wait = 4500 + Math.random() * 4500;
+      setTimeout(() => {
+        let i = 0;
+        const step = () => {
+          el.textContent = frames[seq[i]];
+          i += 1;
+          if (i < seq.length) setTimeout(step, 85);
+          else scheduleBlink();
+        };
+        step();
+      }, wait);
+    }
+    scheduleBlink();
+  }
+
   async function init() {
     wireControls();
+    initOrwellEyeBlink();
     try {
       const resp = await fetch("data/v11.json");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);

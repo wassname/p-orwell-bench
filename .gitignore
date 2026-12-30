@@ -7,3 +7,4 @@ scripts/scratch/
 tests/tdd/
 uv.lock
 .pi/
+results/*/sessions/

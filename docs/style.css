@@ -778,13 +778,15 @@ footer.page-foot {
   display: table;
   background: transparent;
   border: none;
-  margin: 1.6rem auto 0.25rem;
+  margin: 1.8rem auto 0.35rem;
   padding: 0;
   text-align: left;
   font-family: var(--font-mono);
-  font-size: 11px;
-  line-height: 1.18;
-  color: #8a8a84;
+  font-size: 8.5px;
+  line-height: 1.08;
+  letter-spacing: 0.02em;
+  color: #78716c;
   white-space: pre;
   overflow: visible;
+  user-select: none;
 }
