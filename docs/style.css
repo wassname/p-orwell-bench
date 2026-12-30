@@ -657,6 +657,16 @@ table.matrix-table td.score-cell:hover { outline: 2px solid var(--ink); outline-
   margin: 0.5rem 0;
 }
 
+.related-list {
+  margin: 0.45rem 0 0;
+  padding-left: 1.2rem;
+  font-size: 0.9rem;
+  color: var(--muted);
+  display: grid;
+  gap: 0.42rem;
+}
+.related-list strong { color: var(--ink); }
+
 footer.page-foot {
   margin-top: 2.5rem;
   padding-top: 0.9rem;

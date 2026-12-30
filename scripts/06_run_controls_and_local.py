@@ -8,12 +8,16 @@ Usage:
 from __future__ import annotations
 
 import json
+import os
 import sys
 import time
 import urllib.request
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
+
+os.environ.setdefault("TRITON_LIBCUDA_PATH", "/usr/lib64")
+os.environ.setdefault("TORCH_COMPILE_DISABLE", "1")
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
