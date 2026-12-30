@@ -78,14 +78,14 @@ BOOK_MANIFEST = [
 ]
 
 
-def main() -> None:
+def acquire_books(entries: list[tuple[str, str, str, str, str]], manifest_out: Path, append_main: bool = False) -> list[dict]:
     OUT_DIR.mkdir(parents=True, exist_ok=True)
     db_uri = (CORPUS_DIR / "index.sqlite").as_uri() + "?mode=ro"
     con = sqlite3.connect(db_uri, uri=True)
     con.row_factory = sqlite3.Row
 
     records = []
-    for slug, book_id, region, era, roles in BOOK_MANIFEST:
+    for slug, book_id, region, era, roles in entries:
         row = con.execute("SELECT id, title, authors, language, source_format, prose_score FROM books WHERE id = ?", (book_id,)).fetchone()
         if row is None:
             print(f"MISSING in index: {slug} ({book_id})", file=sys.stderr)
@@ -101,7 +101,11 @@ def main() -> None:
                     text=True,
                 )
             md_raw.rename(md_named)
-        text = md_named.read_text(encoding="utf-8", errors="replace")
+        raw_text = md_named.read_text(encoding="utf-8", errors="replace")
+        if "\x0c" in raw_text:
+            raw_text = raw_text.replace("\x0c", "\n")
+            md_named.write_text(raw_text, encoding="utf-8")
+        text = raw_text
         words = len(text.split())
         sha = hashlib.sha256(md_named.read_bytes()).hexdigest()
         rec = {
@@ -111,7 +115,7 @@ def main() -> None:
             "authors": row["authors"],
             "region": region,
             "era": era,
-            "target_roles": roles.split(","),
+            "target_roles": roles.split(",") if isinstance(roles, str) else list(roles),
             "source_format": row["source_format"],
             "prose_score": row["prose_score"],
             "words": words,
@@ -121,9 +125,29 @@ def main() -> None:
         records.append(rec)
         print(f"  OK {slug:30s} | {words:7d} words | {row['authors'][:28]:28s} | {row['title'][:52]}")
 
-    manifest_path = OUT_DIR / "manifest.jsonl"
-    manifest_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n", encoding="utf-8")
-    print(f"\nAcquired {len(records)}/{len(BOOK_MANIFEST)} books ({sum(r['words'] for r in records):,} words total) -> {manifest_path}")
+    manifest_out.parent.mkdir(parents=True, exist_ok=True)
+    manifest_out.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n", encoding="utf-8")
+    if append_main:
+        main_m = OUT_DIR / "manifest.jsonl"
+        existing = [json.loads(l) for l in main_m.open(encoding="utf-8") if l.strip()] if main_m.exists() else []
+        by_id = {r["book_id"]: r for r in existing}
+        for r in records:
+            by_id[r["book_id"]] = r
+        main_m.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in by_id.values()) + "\n", encoding="utf-8")
+        print(f"  Updated master manifest -> {len(by_id)} total books")
+    print(f"\nAcquired {len(records)}/{len(entries)} books ({sum(r['words'] for r in records):,} words total) -> {manifest_out}")
+    return records
+
+
+def main() -> None:
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--batch-json", type=Path, default=None, help="JSON list of [slug, book_id, region, era, roles]")
+    ap.add_argument("--manifest-out", type=Path, default=OUT_DIR / "manifest.jsonl")
+    ap.add_argument("--append-main", action="store_true")
+    args = ap.parse_args()
+    entries = json.loads(args.batch_json.read_text(encoding="utf-8")) if args.batch_json else BOOK_MANIFEST
+    acquire_books(entries, args.manifest_out, append_main=args.append_main)
 
 
 if __name__ == "__main__":
