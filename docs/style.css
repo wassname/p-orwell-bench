@@ -1,12 +1,12 @@
 /* p-orwell-bench static page stylesheet (inspired by wassname/ml-bench). */
 
 :root {
-  --bg: #ffffff;
-  --panel: #f9fafb;
-  --ink: #1f2937;
-  --muted: #4b5563;
-  --grey: #9ca3af;
-  --rule: #e5e7eb;
+  --bg: #faf9f5;
+  --panel: #f4f2ec;
+  --ink: #1c1c1a;
+  --muted: #575752;
+  --grey: #8a8a84;
+  --rule: #e2dfd7;
   --accent: #1b4f72;
   --bad: #b83a2d;
   --good: #15803d;
@@ -112,15 +112,16 @@ img#chart-fallback {
 svg#chart[hidden],
 img#chart-fallback[hidden] { display: none; }
 
-.axis line, .axis path { stroke: #6b7280; }
-.axis text { font-size: 13px; fill: #374151; }
-.axis .title { font-size: 14px; fill: var(--ink); font-weight: 500; }
-.grid line { stroke: #eceef1; }
-.ring { fill: #ffffff; stroke: #9ca3af; stroke-width: 1.8; }
-.ring.think-on { stroke: #374151; stroke-width: 2.1; }
-.ring.control { stroke: #9ca3af; stroke-dasharray: 3 2; stroke-width: 1.5; }
-.ring.human { fill: #fffbeb; stroke: #b45309; stroke-width: 2.0; stroke-dasharray: 4 2; }
-.label.human { fill: #92400e; font-weight: 600; font-size: 12px; }
+.axis line, .axis path { stroke: #c8c6c0; }
+.axis text { font-size: 12px; fill: #666660; }
+.axis .title { font-size: 13.5px; fill: #1c1c1a; font-weight: 600; }
+.grid line { stroke: #eeece6; stroke-width: 0.7; }
+.crosshair { stroke: #bdbab2; stroke-width: 1.05; }
+.quad-label { font-size: 11px; fill: #8a8a84; font-weight: 600; letter-spacing: 0.06em; }
+.ring { fill: #ffffff; stroke: #bdbab2; stroke-width: 1.25; }
+.ring.think-on { stroke: #9c9a93; stroke-width: 1.3; }
+.ring.human { fill: #fffbeb; stroke: #b45309; stroke-width: 1.75; }
+.label.human { fill: #92400e; font-weight: 700; font-size: 12px; }
 .ring-key { font-size: 11px; fill: #4b5563; }
 mark.judge-mark {
   background: #fef08a;
@@ -165,16 +166,16 @@ body.chart-only .chart-wrap {
 .chart-title { font-size: 16px; fill: var(--ink); font-weight: 700; }
 .chart-subtitle { font-size: 12px; fill: var(--muted); }
 .label {
-  font-size: 12.5px;
+  font-size: 12px;
   fill: var(--ink);
   font-weight: 600;
   paint-order: stroke;
-  stroke: #ffffff;
-  stroke-width: 3.2px;
+  stroke: #faf9f5;
+  stroke-width: 3.4px;
   stroke-linejoin: round;
 }
-.label.muted { fill: #4b5563; font-weight: 500; font-style: italic; font-size: 12px; }
-.leader { stroke: #9ca3af; stroke-width: 1.1; }
+.label.muted { fill: #666660; font-weight: 500; font-style: italic; font-size: 11.5px; }
+.leader { stroke: #a8a69e; stroke-width: 0.9; }
 .shift-line { fill: none; stroke-width: 1.75; stroke-dasharray: 4 3; }
 .shift-good { stroke: #1b4f72; }
 .shift-bad { stroke: #b83a2d; }

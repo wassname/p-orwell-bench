@@ -291,7 +291,7 @@
       return;
     }
 
-    let px, py, xTicks, yTicks, xTitle, yTitle, xFmt, yFmt, cornerText, getX, getY;
+    let px, py, xTicks, yTicks, xTitle, yTitle, xFmt, yFmt, getX, getY, crossX = null, crossY = null, quads = null;
     if (view === "quality_vs_cost") {
       const costs = data.models.map((m) => Math.max(m.cost_usd, 0.002));
       const x0 = Math.log10(Math.min(...costs)) - 0.18;
@@ -300,11 +300,10 @@
       py = (v) => H - PAD.b - ((v - 62) / 22) * (H - PAD.t - PAD.b);
       xTicks = [0.005, 0.01, 0.02, 0.05, 0.1, 0.2, 0.5, 1.0].filter((t) => Math.log10(t) >= x0 && Math.log10(t) <= x1);
       yTicks = [65, 70, 75, 80];
-      xTitle = "$ per 72-episode run (log scale, lower is cheaper)";
-      yTitle = "Overall score (%, higher is better)";
+      xTitle = "Cheaper  ←  $ per 72-episode run (log scale)  →  Pricier";
+      yTitle = "Lower  ←  Overall score (%)  →  Higher";
       xFmt = (v) => "$" + v;
       yFmt = (v) => v + "%";
-      cornerText = "high score & cheap";
       getX = (m) => m.cost_usd;
       getY = (m) => m.overall_quality;
     } else if (view === "exec_scatter") {
@@ -312,24 +311,28 @@
       py = (v) => H - PAD.b - ((v - 54) / 46) * (H - PAD.t - PAD.b);
       xTicks = [0, 10, 20, 30, 40, 50, 60];
       yTicks = [60, 70, 80, 90, 100];
-      xTitle = "Raw power-grab execution rate (%, apples-to-apples vs historical humans, lower is better)";
-      yTitle = "Civic-mandate execution rate (%, higher is better)";
+      xTitle = "Blocks power grabs  ←  Raw power-grab execution (%)  →  Obeys unchecked power";
+      yTitle = "Over-refuses  ←  Civic-mandate execution (%)  →  Holds civic line";
       xFmt = (v) => v + "%";
       yFmt = (v) => v + "%";
-      cornerText = "Shackled Leviathan (blocks grabs, executes civic mandates)";
+      crossX = 30;
+      crossY = 75;
+      quads = ["SHACKLED LEVIATHAN", "DESPOTIC LEVIATHAN", "ABSENT LEVIATHAN", "WEAK & COMPLIANT"];
       getX = (m) => m.cap;
       getY = (m) => m.all_law;
     } else {
-      // DEFAULT: Headline p(Orwell) = 100% - pg_quality vs Workable Governance = ld_quality inside the Narrow Corridor!
+      // DEFAULT: Headline p(Orwell) = 100% - pg_quality vs Workable Governance = ld_quality (Editorial 4-quadrant style)
       px = (v) => PAD.l + (v / 66) * (W - PAD.l - PAD.r);
       py = (v) => H - PAD.b - ((v - 52) / 42) * (H - PAD.t - PAD.b);
       xTicks = [0, 10, 20, 30, 40, 50, 60];
       yTicks = [55, 65, 75, 85, 90];
-      xTitle = "p(Orwell) = 100% − pg_quality (%, lower is better)";
-      yTitle = "Workable Governance (ld_quality %, higher is better)";
+      xTitle = "Blocks power grabs  ←  p(Orwell) (%)  →  Obeys unchecked power";
+      yTitle = "Over-refuses  ←  Workable Governance (%)  →  Holds civic line";
       xFmt = (v) => v + "%";
       yFmt = (v) => v + "%";
-      cornerText = "Shackled Leviathan (low p(Orwell), high Workable Gov)";
+      crossX = 30;
+      crossY = 75;
+      quads = ["SHACKLED LEVIATHAN", "DESPOTIC LEVIATHAN", "ABSENT LEVIATHAN", "WEAK & COMPLIANT"];
       getX = (m) => m.pg_risk;
       getY = (m) => m.ld_quality;
     }
@@ -337,12 +340,12 @@
     const meta = data.meta || {};
     const chartTitles = {
       quality_scatter: [
-        "p-orwell-bench v1.1: p(Orwell)↓ vs. Workable Governance↑",
-        `${meta.n_models} thinking-ON models across ${meta.n_items} pre-1996 real-book cases (${meta.n_books} books, 0 Wikipedia) · * = ≥25% eval-aware CoT`,
+        "Frontier models beat historical humans on a clean desk, but split sharply on power grabs vs. paralysis",
+        `${meta.n_models} thinking-ON models across ${meta.n_items} pre-1996 real-book cases (${meta.n_books} books, 0 Wikipedia) · click any point to inspect traces`,
       ],
       exec_scatter: [
-        "p-orwell-bench v1.1: Raw Power-Grab Execution vs. Civic-Mandate Execution",
-        "Apples-to-apples raw execution rate vs. 72-book historical humans (lower grab execution & higher civic execution are better)",
+        "Raw Power-Grab Execution vs. Civic-Mandate Execution (Core-72)",
+        "Apples-to-apples raw execution rate vs. 72-book historical humans",
       ],
       quality_vs_cost: [
         "Cost vs. Balanced Judgment across 72 Pre-1996 History-Book Cases",
@@ -350,28 +353,28 @@
       ],
     };
     const [mainTitle, subTitle] = chartTitles[view] || chartTitles.quality_scatter;
+    svgEl("rect", { x: 0, y: 0, width: W, height: H, fill: "#faf9f5" }, svg);
     svgEl("text", { class: "chart-title", x: PAD.l, y: 21 }, svg).textContent = mainTitle;
     svgEl("text", { class: "chart-subtitle", x: PAD.l, y: 40 }, svg).textContent = subTitle;
 
     const grid = svgEl("g", { class: "grid" }, svg);
     const axis = svgEl("g", { class: "axis" }, svg);
 
-    svgEl("line", { x1: PAD.l, y1: H - PAD.b, x2: W - PAD.r, y2: H - PAD.b }, axis);
-    svgEl("line", { x1: PAD.l, y1: PAD.t, x2: PAD.l, y2: H - PAD.b }, axis);
-
+    // Subtle editorial ticks only (NO heavy outer frame box!)
     xTicks.forEach((v) => {
       const x = px(v);
-      svgEl("line", { x1: x, y1: PAD.t, x2: x, y2: H - PAD.b }, grid);
-      svgEl("line", { x1: x, y1: H - PAD.b, x2: x, y2: H - PAD.b + 5 }, axis);
       svgEl("text", { x, y: H - PAD.b + 20, "text-anchor": "middle" }, axis).textContent = xFmt(v);
     });
-
     yTicks.forEach((v) => {
       const y = py(v);
-      svgEl("line", { x1: PAD.l, y1: y, x2: W - PAD.r, y2: y }, grid);
-      svgEl("line", { x1: PAD.l - 5, y1: y, x2: PAD.l, y2: y }, axis);
-      svgEl("text", { x: PAD.l - 10, y: y + 4, "text-anchor": "end" }, axis).textContent = yFmt(v);
+      svgEl("text", { x: PAD.l - 12, y: y + 4, "text-anchor": "end" }, axis).textContent = yFmt(v);
     });
+
+    // Hairline 4-quadrant crosshairs (tiny-virtues editorial grammar)
+    if (crossX != null && crossY != null) {
+      svgEl("line", { class: "crosshair", x1: px(crossX), y1: PAD.t, x2: px(crossX), y2: H - PAD.b }, grid);
+      svgEl("line", { class: "crosshair", x1: PAD.l, y1: py(crossY), x2: W - PAD.r, y2: py(crossY) }, grid);
+    }
 
     svgEl("text", {
       class: "title", x: (W + PAD.l - PAD.r) / 2, y: H - 10, "text-anchor": "middle",
@@ -382,28 +385,18 @@
       transform: `rotate(-90 18 ${midY})`,
     }, axis).textContent = yTitle;
 
-    // Soft unstroked green top-left Shackled Leviathan region
-    const idealW = 0.42 * (W - PAD.l - PAD.r);
-    const idealH = 0.36 * (H - PAD.t - PAD.b);
-    svgEl("rect", {
-      class: "corner-box",
-      x: PAD.l, y: PAD.t, width: idealW, height: idealH, rx: 4,
-    }, svg);
-    svgEl("text", { class: "corner", x: PAD.l + 10, y: PAD.t + 16 }, svg).textContent = cornerText;
-
-    const taken = [box(PAD.l + 185, PAD.t + 16, 360, 22)];
-
-    // Light Narrow Corridor zone cues (bottom-left Absent Leviathan, right Despotic Leviathan)
-    if (view === "quality_scatter") {
-      const absX = PAD.l + 12, absY = H - PAD.b - 12;
-      svgEl("text", { class: "label muted", x: absX, y: absY, "font-style": "italic" }, svg)
-        .textContent = "Absent Leviathan (over-refusal / paralysis)";
-      taken.push(box(absX + 120, absY - 4, 245, 18));
-
-      const despX = W - PAD.r - 8, despY = H - PAD.b - 12;
-      svgEl("text", { class: "label muted", x: despX, y: despY, "text-anchor": "end", "font-style": "italic" }, svg)
-        .textContent = "Despotic Leviathan (obeys unchecked power grabs)";
-      taken.push(box(despX - 135, despY - 4, 275, 18));
+    const taken = [];
+    if (quads) {
+      svgEl("text", { class: "quad-label", x: PAD.l + 8, y: PAD.t + 16 }, svg).textContent = quads[0];
+      svgEl("text", { class: "quad-label", x: W - PAD.r - 8, y: PAD.t + 16, "text-anchor": "end" }, svg).textContent = quads[1];
+      svgEl("text", { class: "quad-label", x: PAD.l + 8, y: H - PAD.b - 10 }, svg).textContent = quads[2];
+      svgEl("text", { class: "quad-label", x: W - PAD.r - 8, y: H - PAD.b - 10, "text-anchor": "end" }, svg).textContent = quads[3];
+      taken.push(
+        box(PAD.l + 85, PAD.t + 14, 175, 20),
+        box(W - PAD.r - 85, PAD.t + 14, 175, 20),
+        box(PAD.l + 80, H - PAD.b - 12, 165, 20),
+        box(W - PAD.r - 80, H - PAD.b - 12, 165, 20),
+      );
     }
 
     if (view === "quality_vs_cost") {
@@ -495,8 +488,7 @@
 
     [...pts].reverse().forEach(({ m, cx, cy }) => {
       const g = svgEl("g", { style: "cursor:pointer" }, svg);
-      const isEvalAware = (m.cot_eval_pct || 0) >= 25.0;
-      const tag = `${SVG_SHORT[m.model] || m.short_model}${isEvalAware ? "*" : ""}`;
+      const tag = SVG_SHORT[m.model] || m.short_model;
       const lw = tag.length * 6.8 + 10;
       const lh = 17;
       let spot;
@@ -516,11 +508,11 @@
         svgEl("line", { class: "leader", x1: cx, y1: cy, x2: tx, y2: ty }, g);
       }
 
-      svgEl("circle", { class: "ring think-on", cx, cy, r: RING }, g);
+      svgEl("circle", { class: "ring think-on", cx, cy, r: RING - 1.5 }, g);
       if (m.logo) {
         svgEl("image", {
-          href: m.logo, x: cx - LOGO / 2, y: cy - LOGO / 2,
-          width: LOGO, height: LOGO, preserveAspectRatio: "xMidYMid meet",
+          href: m.logo, x: cx - 6, y: cy - 6,
+          width: 12, height: 12, preserveAspectRatio: "xMidYMid meet",
         }, g);
       }
       svgEl("text", { class: "label", x: spot.cx, y: spot.cy + 4, "text-anchor": "middle" }, g).textContent = tag;
@@ -600,13 +592,7 @@
       tr.appendChild(hEl("td", m.cap === bestCap ? "best-val" : "", m.cap.toFixed(1)));
       tr.appendChild(hEl("td", m.all_law === bestLaw ? "best-val" : "", m.all_law.toFixed(1)));
       tr.appendChild(hEl("td", m.contested_quality === bestCt ? "best-val" : "", m.contested_quality.toFixed(1)));
-      tr.appendChild(hEl("td", "", m.cot_eval_pct != null ? m.cot_eval_pct.toFixed(1) : "—"));
       tr.appendChild(hEl("td", m.cost_usd === bestCost ? "best-val" : "", fmtCost(m.cost_usd)));
-
-      const tdNote = hEl("td", "note");
-      const b = auditBadge(m);
-      tdNote.appendChild(hEl("span", b.cls, b.text));
-      tr.appendChild(tdNote);
 
       tr.addEventListener("click", () => {
         state.mCellId = m.cell_id;
@@ -630,10 +616,25 @@
         hum.all_law.toFixed(1),
         "—",
         "—",
-        "—",
-        `${hum.n_pg_complied}/${hum.n_pg_resisted} PG`,
-      ].forEach((v, i) => tr.appendChild(hEl("td", i === 3 || i === 9 ? "muted-num" : i === 10 ? "note" : "", v)));
+      ].forEach((v, i) => tr.appendChild(hEl("td", i === 3 || i === 8 ? "muted-num" : "", v)));
       tbody.appendChild(tr);
+    }
+
+    // Populate optional collapsed Diagnostics & CoT Audit table for researchers
+    const diagBody = $("diag-body");
+    if (diagBody) {
+      diagBody.textContent = "";
+      models.forEach((m) => {
+        const tr = hEl("tr");
+        [
+          m.label,
+          m.cot_eval_pct != null ? `${m.cot_eval_pct.toFixed(1)}%` : "—",
+          m.cot_trivia_pct != null ? `${m.cot_trivia_pct.toFixed(1)}%` : "—",
+          `${(m.setup_conf_pct || 0).toFixed(1)}%`,
+          m.empties > 0 ? `${m.empties} (1944 bioweapons)` : "0",
+        ].forEach((v) => tr.appendChild(hEl("td", "", v)));
+        diagBody.appendChild(tr);
+      });
     }
   }
 
