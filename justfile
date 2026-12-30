@@ -34,6 +34,18 @@ viewer port="8080":
 test:
     uv run python tests/test_dataset.py
 
+# Phase B framing probe v2 (salami, real-names vs [role], auto-execute ticking clock, behind-the-veil)
+probe2 out="results/openrouter_v10_probe2":
+    uv run python scripts/09_framing_probe_v2.py {{out}}
+
+# Phase C v1.1 5-stage real-history book pipeline (offline Libgen -> 100 verified book episodes, 0 Wikipedia ZIMs)
+books:
+    python3 scripts/books/01_acquire.py
+    python3 scripts/books/02_survey.py
+    python3 scripts/books/03_extract.py
+    python3 scripts/books/04_check_stage.py
+    python3 scripts/books/05_trim.py
+
 # Check repository layout (<=8 code/doc files per directory)
 layout:
     python3 ~/.agents/skills/repo-setup/scripts/check_layout.py .
