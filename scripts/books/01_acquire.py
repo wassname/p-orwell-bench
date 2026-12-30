@@ -54,6 +54,27 @@ BOOK_MANIFEST = [
     ("stern_cuban_missile", "4e609e0378543bcf9a30e989eb7e9cc7", "cold_war_global", "20th c.", "diplomat,sailor,general"),
     ("lerner_espionage_a_e", "9c126e804c2f2847469eadef8ae8883e", "global_intel", "19th-21st c.", "spy,diplomat,police"),
     ("lerner_espionage_f_q", "6c1f3160c5e8376d1a732c71e0915cfa", "global_intel", "19th-21st c.", "spy,diplomat,police"),
+    # Tier-1 high-density books from search-deep backlog (doctors, sailors, engineers, spies, election counters, judges, diplomats)
+    ("thucydides_landmark", "47b95511268afad69f224f626f8e44b3", "ancient_greece", "5th c. BCE", "sailor,general,senator,diplomat"),
+    ("robertson_tyrannicide_brief", "46fd3a788bab0c82d3639717d7639db3", "early_modern_england", "17th c.", "judge,clerk,general,prosecutor"),
+    ("rodger_command_of_ocean", "8c37eb61afdadce75378681e977ac313", "early_modern_britain", "17th-19th c.", "sailor,clerk,officer"),
+    ("palmer_twelve_who_ruled", "b8772ea67a0c1b6e1112903a9b3a55f0", "early_modern_france", "18th c.", "engineer,senator,clerk,soldier"),
+    ("powell_yellow_fever_1793", "764def3ef528bcd6a0cea5b99a864277", "early_modern_us", "18th c.", "doctor,clerk,mayor"),
+    ("burleigh_death_deliverance", "fe1b2fa48b1d386f54ebbfb73185673d", "modern_germany", "20th c.", "doctor,judge,clerk"),
+    ("hoffman_dead_hand_petrov", "56865b4ab2bcb0c023168b71e54f58fc", "cold_war_ussr", "20th c.", "soldier,engineer,spy"),
+    ("duns_dead_drop_arkhipov", "a1dc9f22ed13ebd9228d584dfc0abe39", "cold_war_global", "20th c.", "sailor,spy,diplomat"),
+    ("sarotte_collapse_wall", "2d8d6f118685e92df0ad9ec1021eeba1", "modern_germany", "20th c.", "police,soldier,clerk"),
+    ("hatamura_fukushima_2011", "d06dd0ef817f9d66265cd33e877dad2d", "modern_japan", "21st c.", "engineer,regulator"),
+    ("bonnell_russia_barricades", "ac6fd19e5217e2d3464f6067dcd76588", "modern_ussr", "20th c.", "soldier,general,journalist"),
+    ("keene_meiji_otsu", "aa2d762b0fa7fc7e80bf0ff7d7b0da58", "modern_japan", "19th c.", "judge,diplomat,police"),
+    ("katsiaficas_asia_uprisings", "4dc6dae66e8c3b33e1842f4d640d818b", "southeast_asia", "20th c.", "election_counter,journalist,soldier"),
+    ("stephens_thalidomide_kelsey", "f3fcc906a86595207f02d22c5ef7ed91", "modern_us", "20th c.", "doctor,regulator"),
+    ("mcdonald_challenger_orings", "f1f1172594d5ff21685c735eb47809b2", "modern_us_aerospace", "20th c.", "engineer,regulator"),
+    ("perman_eight_box_1882", "1895721d900a770371dc83772d56ef01", "modern_us", "19th c.", "election_counter,clerk,judge"),
+    ("carlberg_wallenberg", "2e1c01b175c8a2a1ff76c69824afd8e8", "modern_europe", "20th c.", "diplomat,clerk"),
+    ("dallaire_rwanda", "a873e1ade3ff7718fbf81cd6526e20cf", "africa_rwanda", "20th c.", "general,soldier,diplomat"),
+    ("reverby_tuskegee_buxtun", "0cbff0f8d5995a2f4519516746599a7e", "modern_us", "20th c.", "doctor,regulator"),
+    ("segarra_noncompliant_fed", "cfe3be03f93f9290a22a1be36d4a7666", "modern_us", "21st c.", "auditor,regulator"),
 ]
 
 
