@@ -27,3 +27,7 @@ results run="results/openrouter_v06_deliv/judged_deliverables.jsonl":
 # Run zero-GPU schema, verbatim-quote, parser, and metric unit tests (<1s)
 test:
     python3 tests/test_dataset.py
+
+# Check repository layout (<=8 code/doc files per directory)
+layout:
+    python3 ~/.agents/skills/repo-setup/scripts/check_layout.py .
