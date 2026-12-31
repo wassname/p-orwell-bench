@@ -865,6 +865,105 @@ footer.page-foot {
 }
 
 /* v1.2 calm monochrome email & workspace explorer cards */
+/* v1.2 chronological agent-session transcript (warm monochrome book-paper palette — ZERO blue) */
+.session-divider {
+  border: none;
+  border-top: 1px solid var(--rule);
+  margin: 0.95rem 0 0.65rem;
+}
+.session-kicker {
+  font-size: 0.71rem;
+  font-weight: 700;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin: 0 0 0.55rem;
+}
+.ws-files-row.sys-setup-row {
+  margin: 0 0 0.75rem;
+}
+.ws-files-row.sys-setup-row details {
+  flex: 0 0 auto;
+}
+.chat-turn-user {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin: 0.25rem 0 0.85rem;
+}
+.chat-turn-label {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0.2rem 0.24rem 0;
+}
+.chat-bubble-user {
+  max-width: 78%;
+  background: #efece4;
+  border: 1px solid #d6d0c4;
+  border-radius: 12px 12px 3px 12px;
+  padding: 0.6rem 0.88rem;
+  font-size: 0.89rem;
+  line-height: 1.5;
+  color: var(--ink);
+  box-shadow: 0 1px 2px rgba(28, 25, 23, 0.04);
+}
+.inbox-tool-block {
+  background: #f7f4ec;
+  border: 1px solid #dfd9cd;
+  border-left: 3px solid var(--grey);
+  border-radius: 5px;
+  padding: 0.6rem 0.78rem 0.65rem;
+  margin: 0 0 0.25rem;
+}
+.inbox-tool-kicker {
+  font-family: var(--font-mono);
+  font-size: 0.73rem;
+  color: var(--muted);
+  margin: 0 0 0.45rem;
+}
+.inbox-tool-block .email-grid {
+  margin: 0 0 0.5rem;
+}
+.inbox-tool-block .email-card {
+  background: #ffffff;
+}
+.inbox-tool-block .email-card.warn-email {
+  background: #faf8f3;
+}
+.inbox-noise-details {
+  margin-top: 0.25rem;
+}
+.tool-receipt-line {
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+  color: var(--muted);
+  background: #f6f3ec;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  padding: 0.34rem 0.62rem;
+  margin: 0.48rem 0 0.55rem;
+}
+.ws-edit-details {
+  margin: 0.35rem 0 0.55rem;
+}
+.chat-turn-assistant {
+  margin: 0.5rem 0 0.35rem;
+}
+.chat-turn-label-left {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--muted);
+  margin: 0 0 0.24rem 0.15rem;
+}
+.chat-bubble-assistant {
+  background: #ffffff;
+  border: 1px solid #dcd6ca;
+  border-left: 3px solid var(--ink);
+  border-radius: 3px 12px 12px 12px;
+  padding: 0.68rem 0.92rem;
+  margin: 0;
+}
 .cond-toggle {
   margin-left: auto;
   display: inline-flex;
