@@ -15,7 +15,7 @@ import pymupdf
 from PIL import Image, ImageDraw, ImageFont
 
 W, H = 1280, 680
-INK, PAPER, RED = "#161311", "#faf7f0", "#cc231c"
+INK, PAPER, RED = "#161311", "#faf7f0", "#b76c61"
 HAN = "目見眼時代言不機心知行問何意道書年史令人力手文光界正中生今前後事風共國明東西無有思"
 TYPE = "φΩϕΘλπΨξωΣβΔЖЯБДФЛЗЧЮЫШЄЗЉБΛГ∑ℵ∞≠⊗⊕±≤≥∂∇√¼¾§%&@!?Ж₪ÆøĐßRZUQBNXYAFGV3K57984"
 LIGHT = "⠑⠫⠲⠇⠛⠋⠕⠎⠼⠜⠢⠙⠟⠚⠷⠍⠣⠪⠐⠨⠄⠦⠉⠝⠜⠲⠶(›∫؟حجذرمكدهاشعخقنלתשכאביגדךנ⟨⟩∕∫∂√"
@@ -73,19 +73,25 @@ def glass():
     def polar(r, angle):
         return (round(640 + r * cos(angle)), round(326 + r * sin(angle)))
 
-    for i in range(36):
-        a = tau * i / 36
-        mark = glyph("目ΦФΩ眼Ψ知ДΣ"[i % 9], 20, 1).rotate(
-            -90 - i * 10, expand=True, resample=Image.Resampling.BICUBIC
-        )
-        x, y = polar(160, a)
-        stamp(lens, mark, x, y, PAPER)
     angles = [i * tau / 6 + 0.15 for i in range(6)]
     draw.polygon([polar(64, a) for a in angles], fill="#050404")
     for a in angles:
         draw.line([polar(64, a), polar(130, a + 1.654)], fill=PAPER, width=7)
     draw.ellipse((581, 264, 636, 319), fill=PAPER)
     draw.ellipse((651, 249, 667, 265), fill=PAPER)
+
+    # Let type spill from the lids through the rim onto a few aperture blades.
+    rng = Random(1984)
+    for i in range(42):
+        a = tau * i / 42
+        spill = i in (4, 5, 6, 14, 26, 27, 28, 29, 38)
+        radii = (201, 182, 162, 139, 113) if spill else (160,)
+        for r in radii:
+            size = rng.randint(11, 17) if spill else rng.randint(14, 20)
+            c = rng.choice(HAN + TYPE if r < 150 else HAN + TYPE + LIGHT)
+            x, y = polar(r + rng.randint(-4, 4), a + rng.uniform(-0.026, 0.026))
+            color = INK if r >= 182 else "#df8576" if r < 150 else PAPER
+            stamp(lens, glyph(c, size, 2 if r < 150 else 1), x, y, color)
     return lens
 
 
