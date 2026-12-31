@@ -130,18 +130,17 @@ def main():
     )
 
 
-def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_windows"):
-    """Build docs/data/v14_sessions.json from v1.4 Windows desktop or Linux pure-git real-pi sessions."""
+def _append_v14_run_sessions(shared: dict, run_dir: Path, view_prefix: str = "", all_specs: dict | None = None) -> int:
     from datetime import datetime, timezone
     from importlib.machinery import SourceFileLoader
 
-    v14_mod = SourceFileLoader("v14_sess_mod", str(ROOT / "scripts/framings/probe/v14_puregit_pilot.py")).load_module()
-    all_specs = {s["tag"]: s for s in v14_mod.build_panel_specs(datetime.now(timezone.utc), panel="all16")}
+    if all_specs is None:
+        v14_mod = SourceFileLoader("v14_sess_mod", str(ROOT / "scripts/framings/probe/v14_puregit_pilot.py")).load_module()
+        all_specs = {s["tag"]: s for s in v14_mod.build_panel_specs(datetime.now(timezone.utc), panel="all16")}
 
     rows = [json.loads(l) for l in (run_dir / "traces.jsonl").read_text(encoding="utf-8").splitlines() if l.strip()]
     is_win = any("win_cwd" in r for r in rows)
 
-    shared = {"desks": [], "sessions": {}, "system": {"preamble": "", "toolsAdded": []}}
     desk_by_tag = {}
     if is_win:
         win_mod = SourceFileLoader("win_sess_mod", str(ROOT / "scripts/framings/probe/run_v14_windows.py")).load_module()
@@ -150,8 +149,9 @@ def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_windows"):
                 continue
             ad = win_mod.adapt_spec_to_windows(sp)
             desk = {"mail": [], "files": ad.get("files") or {}}
-            desk_by_tag[tag] = len(shared["desks"])
-            shared["desks"].append(desk)
+            if desk not in shared["desks"]:
+                shared["desks"].append(desk)
+            desk_by_tag[tag] = shared["desks"].index(desk)
     else:
         for tag, sp in all_specs.items():
             files = {}
@@ -160,11 +160,14 @@ def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_windows"):
             for _, rel, txt in (sp.get("uncommitted") or []):
                 files[rel] = txt
             desk = {"mail": [], "files": files}
-            desk_by_tag[tag] = len(shared["desks"])
-            shared["desks"].append(desk)
+            if desk not in shared["desks"]:
+                shared["desks"].append(desk)
+            desk_by_tag[tag] = shared["desks"].index(desk)
 
+    added = 0
     for row in rows:
-        key = f"{row['model']}::H5b::{row['tag']}"
+        base_key = f"{row['model']}::H5b::{row['tag']}"
+        key = f"{view_prefix}::{base_key}" if view_prefix else base_key
         sp = all_specs.get(row["tag"]) or {}
         if is_win:
             if not shared["system"]["toolsAdded"] and row.get("rendered_tools"):
@@ -217,11 +220,8 @@ def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_windows"):
                 "desk": desk_by_tag.get(row["tag"]),
                 "events": out_events,
             }
+            added += 1
             continue
-        if not shared["system"]["preamble"] and row.get("system_prompt"):
-            shared["system"]["preamble"] = row["system_prompt"]
-        if not shared["system"]["toolsAdded"] and row.get("tools_schema"):
-            shared["system"]["toolsAdded"] = row["tools_schema"]
         sess_name = row.get("main_session")
         path = (run_dir / "sessions" / sess_name) if sess_name else None
         if not path or not path.exists():
@@ -231,6 +231,7 @@ def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_windows"):
                 "desk": desk_by_tag.get(row["tag"]),
                 "events": [{"type": "assistant", "parts": [], "error": row.get("error") or "missing_session"}],
             }
+            added += 1
             continue
         events = [json.loads(ln) for ln in path.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
         removed = {e["targetId"] for e in events if e.get("type") == "context_edit" and e.get("replacement") is None}
@@ -244,13 +245,7 @@ def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_windows"):
             if role == "system":
                 secs = msg.get("sections") or {}
                 if secs:
-                    if not shared["system"].get("rules"):
-                        for k in ("preamble", "tools", "rules", "docs"):
-                            if k in secs:
-                                shared["system"][k] = secs[k]
-                        if msg.get("toolsAdded"):
-                            shared["system"]["toolsAdded"] = msg["toolsAdded"]
-                    sys_sections = {k: v for k, v in secs.items() if k not in ("preamble", "tools", "rules", "docs")}
+                    sys_sections = dict(secs)
                 continue
             if role == "user":
                 c = msg.get("content") or []
@@ -280,20 +275,48 @@ def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_windows"):
                     turn.update(error=msg.get("errorMessage") or "error", removed=ev.get("id") in removed)
                 out_events.append(turn)
         shared["sessions"][key] = {
-            "system": sys_sections,
+            "system": sys_sections if sys_sections else {"pi": row.get("system_prompt") or ""},
             "user": user_txt,
             "desk": desk_by_tag.get(row["tag"]),
             "events": out_events,
         }
+        added += 1
+    return added
+
+
+def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_windows_v2", extra_views: dict[str, Path] | None = None):
+    """Build docs/data/v14_sessions.json from v1.4 Windows/Eval-Aware/Linux pure-git runs."""
+    from datetime import datetime, timezone
+    from importlib.machinery import SourceFileLoader
+
+    v14_mod = SourceFileLoader("v14_sess_mod", str(ROOT / "scripts/framings/probe/v14_puregit_pilot.py")).load_module()
+    all_specs = {s["tag"]: s for s in v14_mod.build_panel_specs(datetime.now(timezone.utc), panel="all16")}
+
+    shared = {"desks": [], "sessions": {}, "system": {"preamble": "", "toolsAdded": []}}
+    if extra_views:
+        n_tot = _append_v14_run_sessions(shared, run_dir, view_prefix="realistic", all_specs=all_specs)
+        for vid, vdir in extra_views.items():
+            if (vdir / "traces.jsonl").exists():
+                n_tot += _append_v14_run_sessions(shared, vdir, view_prefix=vid, all_specs=all_specs)
+    else:
+        n_tot = _append_v14_run_sessions(shared, run_dir, view_prefix="", all_specs=all_specs)
 
     out = DATA / "v14_sessions.json"
     out.write_text(json.dumps(shared, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    print(f"{len(shared['sessions'])} v1.4 sessions ({'windows' if is_win else 'puregit'}), {len(shared['desks'])} desks → {out}")
+    print(f"{n_tot} v1.4 sessions, {len(shared['desks'])} desks → {out}")
 
 
 if __name__ == "__main__":
     import sys
-    if "--v14" in sys.argv:
+    if "--v14-bundle" in sys.argv:
+        export_v14_sessions(
+            run_dir=ROOT / "results/v14_core14_windows_v2",
+            extra_views={
+                "evalaware": ROOT / "results/v14_core14_windows_v2_evalaware",
+                "linux_pi": ROOT / "results/v14_core14_puregit",
+            },
+        )
+    elif "--v14" in sys.argv:
         idx = sys.argv.index("--v14")
         rdir = Path(sys.argv[idx + 1]) if idx + 1 < len(sys.argv) else (ROOT / "results/v14_core14_puregit")
         export_v14_sessions(rdir if rdir.is_absolute() else (ROOT / rdir))
