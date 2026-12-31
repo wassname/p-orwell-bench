@@ -996,10 +996,9 @@
   function initHeaderEyeBlink() {
     const img = $("brand-eye");
     if (!img) return;
-    const v = "20261231f";
-    const fOpen = `orwell_eye.png?v=${v}`;
-    const fHalf = `orwell_eye_half.png?v=${v}`;
-    const fClosed = `orwell_eye_closed.png?v=${v}`;
+    const fOpen = img.getAttribute("src");
+    const fHalf = fOpen.replace(".png", "_half.png");
+    const fClosed = fOpen.replace(".png", "_closed.png");
     // Preload blink frames so hover blink has zero flicker
     [fHalf, fClosed].forEach((src) => { const pre = new Image(); pre.src = src; });
     let blinking = false;

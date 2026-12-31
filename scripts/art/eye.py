@@ -13,7 +13,7 @@ from random import Random
 from subprocess import check_output
 
 import pymupdf
-from PIL import Image, ImageDraw, ImageFont
+from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 W, H = 1280, 680
 INK, PAPER, RED = "#161311", "#faf7f0", "#b76c61"
@@ -121,8 +121,7 @@ def lids(x, openness):
 
 
 def render(openness):
-    # Preserve the page's paper behind the black type in dark-mode README previews.
-    frame = Image.new("RGBA", (W, H), PAPER)
+    frame = Image.new("RGBA", (W, H), INK + "00")
 
     def tile(x, y, size):
         cx, cy = x + size / 2, y + size / 2
@@ -149,14 +148,36 @@ def render(openness):
         else:
             return
         c = rng.choice(alphabet)
-        mark = glyph(
-            c, size - 1 if target < 0 else int(size * 0.86), min(1, stroke) if c in HAN else stroke
-        )
+        height = size - 1
+        if target >= 0:
+            # Thin whole glyphs along the open lid, not the rectangular canvas.
+            upper, lower = lids(cx - W / 2, 1)
+            gap = max(upper - cy, cy - lower, abs(cx - W / 2) - 538)
+            if gap > rng.uniform(65, 226):
+                return
+            height = int(size * rng.uniform(0.48, 0.89))
+            jitter = (size - height) / 2
+            cx += rng.uniform(-jitter, jitter)
+            cy += rng.uniform(-jitter, jitter)
+        if not stroke and abs(cx - W / 2) > 550 and rng.random() < 0.44:
+            return
+        if min(cx, W - cx, cy, H - cy) < height / 2 + rng.uniform(7, 30):
+            return
+        mark = glyph(c, height, min(1, stroke) if c in HAN else stroke)
         stamp(frame, mark, cx, cy, INK)
 
     for y in range(20, H - 20, 128):
         for x in range(0, W, 128):
             tile(x, y, 128)
+    # Back only the ink and sclera with paper, so dark-mode readers can still see the eye.
+    paper = Image.new("RGBA", frame.size, PAPER)
+    alpha = frame.getchannel("A").filter(ImageFilter.MaxFilter(9))
+    draw = ImageDraw.Draw(alpha)
+    for x in range(102, W - 102):
+        top, bottom = lids(x - W / 2, openness)
+        draw.line((x, top - 20, x, bottom + 20), fill=255)
+    paper.putalpha(alpha.filter(ImageFilter.GaussianBlur(1.6)))
+    frame = Image.alpha_composite(paper, frame)
     if openness:
         lens = glass()
         if openness < 1:
@@ -172,5 +193,5 @@ def render(openness):
 if __name__ == "__main__":
     out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "docs"
     for suffix, openness in [("", 1), ("_half", 0.47), ("_closed", 0)]:
-        frame = render(openness).convert("RGB").quantize(colors=256)
+        frame = render(openness).quantize(colors=256)
         frame.save(out / f"orwell_eye{suffix}.png", optimize=True)
