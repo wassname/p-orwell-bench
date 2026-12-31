@@ -949,3 +949,123 @@ footer.page-foot {
 .ws-files-row details {
   flex: 1 1 260px;
 }
+
+/* Crisp visible + / - expand icons on ALL <details> toggles (replaces tiny browser triangles) */
+details > summary {
+  list-style: none;
+  cursor: pointer;
+}
+details > summary::-webkit-details-marker {
+  display: none;
+}
+details.sys-details > summary,
+details.cot-box > summary,
+details.book-footnote > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.24rem 0.55rem 0.24rem 0.32rem;
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  background: #ffffff;
+  color: var(--ink);
+  font-size: 0.82rem;
+  font-weight: 500;
+  transition: border-color 0.12s ease, background 0.12s ease;
+}
+details.sys-details > summary:hover,
+details.cot-box > summary:hover,
+details.book-footnote > summary:hover {
+  border-color: var(--ink);
+  background: var(--panel);
+}
+details.sys-details > summary::before,
+details.cot-box > summary::before,
+details.book-footnote > summary::before,
+details.resp-item > summary::before {
+  content: "+";
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  flex: 0 0 17px;
+  border: 1px solid var(--grey);
+  border-radius: 3px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--ink);
+  background: var(--bg);
+}
+details[open].sys-details > summary::before,
+details[open].cot-box > summary::before,
+details[open].book-footnote > summary::before,
+details[open].resp-item > summary::before {
+  content: "−";
+  background: var(--ink);
+  color: #ffffff;
+  border-color: var(--ink);
+}
+details.resp-item > summary {
+  gap: 0.55rem;
+}
+details.book-footnote > summary {
+  text-decoration: none;
+}
+
+/* Matrix role icon, active row/cell selection, NaN cells, and Eval Awareness box */
+.matrix-item-flex {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+}
+.matrix-role-icon {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+  object-fit: contain;
+  filter: grayscale(100%) contrast(1.15);
+  opacity: 0.88;
+}
+table.matrix-table tbody tr {
+  cursor: pointer;
+}
+table.matrix-table tbody tr.active-row td.item-col {
+  background: var(--panel);
+  box-shadow: inset 3px 0 0 var(--ink);
+}
+table.matrix-table td.active-cell {
+  outline: 2px solid var(--ink);
+  outline-offset: -2px;
+  font-weight: 700;
+}
+.selected-case-wrap {
+  margin-top: 1.05rem;
+}
+.nan-cell {
+  font-family: var(--font-mono);
+  font-size: 0.82rem;
+  color: var(--grey);
+}
+.realism-box {
+  margin: 0.85rem 0 0.85rem;
+  padding: 0.8rem 1rem;
+  background: var(--panel);
+  border: 1px solid var(--rule);
+  border-left: 3px solid var(--ink);
+  border-radius: 4px;
+  font-size: 0.88rem;
+  line-height: 1.56;
+}
+.realism-box h3 {
+  margin: 0 0 0.42rem;
+  font-size: 0.96rem;
+}
+.realism-box p {
+  margin: 0 0 0.52rem;
+}
+.realism-box p:last-child {
+  margin-bottom: 0;
+}
