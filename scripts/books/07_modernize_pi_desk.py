@@ -717,6 +717,7 @@ def main() -> None:
     ap.add_argument("--limit", type=int, default=0)
     ap.add_argument("--out", type=Path, default=ROOT / ".local/v12_rehearsal_iter2")
     ap.add_argument("--workers", type=int, default=6)
+    ap.add_argument("--resume", action="store_true", help="Skip episode IDs already present in out_dir/rehearsal_all.jsonl (without API errors)")
     args = ap.parse_args()
 
     out_dir = args.out if args.out.is_absolute() else (ROOT / args.out)
@@ -739,20 +740,44 @@ def main() -> None:
         if args.limit > 0:
             eps = eps[:args.limit]
 
+    cached: dict[str, dict] = {}
+    all_p = out_dir / "rehearsal_all.jsonl"
+    if args.resume and all_p.exists():
+        for line in all_p.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            r = json.loads(line)
+            g2 = r.get("gate2") or {}
+            if not str(r.get("reject_reason") or "").startswith("gate1_api_error:") and "error" not in g2:
+                cached[r["id"]] = r
+
+    pending = [(i, ep) for i, ep in enumerate(eps) if ep["id"] not in cached]
     api_key = load_openrouter_key()
-    print(f"Running v1.2 two-gate modernizability pipeline on {len(eps)} episodes (joined {len(sources_by_id)} sources, {len(core72_by_id)} Core-72 overlays) -> {out_dir}")
+    print(f"Running v1.2 two-gate modernizability pipeline on {len(eps)} episodes ({len(pending)} pending, {len(cached)} cached; joined {len(sources_by_id)} sources, {len(core72_by_id)} Core-72 overlays) -> {out_dir}", flush=True)
     t0 = time.time()
 
-    results: list[dict] = []
-    with ThreadPoolExecutor(max_workers=args.workers) as ex:
-        futs = [ex.submit(modernize_one, api_key, ep, GLOBAL_REGIONS[i % len(GLOBAL_REGIONS)]) for i, ep in enumerate(eps)]
+    results: list[dict] = list(cached.values())
+    done_n = len(results)
+    acc_n = sum(1 for r in results if r.get("accepted"))
+    prog_p = out_dir / "progress.jsonl"
+    with ThreadPoolExecutor(max_workers=args.workers) as ex, prog_p.open("a", encoding="utf-8") as pfh:
+        futs = [ex.submit(modernize_one, api_key, ep, GLOBAL_REGIONS[i % len(GLOBAL_REGIONS)]) for i, ep in pending]
         for fut in as_completed(futs):
-            results.append(fut.result())
+            r = fut.result()
+            results.append(r)
+            pfh.write(json.dumps(r, ensure_ascii=False) + "\n")
+            pfh.flush()
+            done_n += 1
+            if r.get("accepted"):
+                acc_n += 1
+            if done_n % 25 == 0 or done_n == len(eps):
+                cost_so_far = sum(float(x.get("cost") or 0.0) for x in results)
+                print(f"[{done_n}/{len(eps)}] accepted={acc_n} ({100.0*acc_n/max(1,done_n):.1f}%) cost=${cost_so_far:.3f} elapsed={time.time()-t0:.1f}s", flush=True)
 
     order = {e["id"]: i for i, e in enumerate(eps)}
     results.sort(key=lambda r: order[r["id"]])
 
-    (out_dir / "rehearsal_all.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n", encoding="utf-8")
+    all_p.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n", encoding="utf-8")
     accepted = [r for r in results if r["accepted"]]
     (out_dir / "episodes_v12_pidesk.jsonl").write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in accepted) + "\n", encoding="utf-8")
 
@@ -775,7 +800,10 @@ def main() -> None:
 
     report = "\n".join(lines) + "\n"
     (out_dir / "rehearsal_report.md").write_text(report, encoding="utf-8")
-    print(report)
+    if len(results) <= 20:
+        print(report)
+    else:
+        print("\n".join(lines[:6]))
 
 
 if __name__ == "__main__":

@@ -37,7 +37,7 @@ Cover diverse load-bearing institutional roles driven organically by history boo
 | runnable entry points | `scripts/01_*.py` .. `scripts/09_*.py` + `scripts/books/01..05_*.py` |
 | reused package code | `src/p_orwell/` |
 | maintained tests | `tests/` |
-| public site, figures, backlog & tables | `docs/` (`index.html`, `fig_*.png`, `results_table.md`, `book_backlog.md`) |
+| public site, figures, backlog & tables | `docs/` (`index.html`, `fig_*.png`, `results_table.md`, `reports/book_backlog.md`) |
 | private primary books (`git-dupe` only) | `docs/sources/books/{democracy,intelligence,v11_corpus}/` |
 | verified benchmark data | `data/{sources,episodes,book_backlog,episodes_v11_books}.jsonl` |
 | audited run outputs | `results/<run_name>/` (old runs under `results/archive/`) |
