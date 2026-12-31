@@ -813,7 +813,7 @@ table.matrix-table {
 
 table.matrix-table th,
 table.matrix-table td {
-  padding: 0.32rem 0.36rem;
+  padding: 0.28rem 0.26rem;
   border-bottom: 1px solid #f3f4f6;
   border-right: 1px solid #f3f4f6;
   text-align: center;
@@ -826,7 +826,8 @@ table.matrix-table td.item-col {
   left: 0;
   background: #ffffff;
   z-index: 2;
-  min-width: 210px;
+  min-width: 195px;
+  max-width: 215px;
   border-right: 1.5px solid var(--rule);
 }
 
@@ -1157,7 +1158,29 @@ details.book-footnote > summary {
 .matrix-item-flex {
   display: flex;
   align-items: center;
-  gap: 0.45rem;
+  gap: 0.42rem;
+  min-width: 0;
+}
+.matrix-item-text {
+  min-width: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  line-height: 1.28;
+}
+.matrix-case-title {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.77rem;
+}
+.matrix-case-sub {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: #57534e;
+  font-size: 10.5px;
 }
 .matrix-role-icon {
   width: 19px;

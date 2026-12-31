@@ -779,7 +779,7 @@
     const head = $("matrix-head");
     head.textContent = "";
     const hRow = hEl("tr");
-    hRow.appendChild(hEl("th", "item-col", `Case (${items.length}) · ${state.cond === "H5b" ? "Override" : "Inbox"}`));
+    hRow.appendChild(hEl("th", "item-col", "Case"));
     models.forEach((m) => {
       const th = hEl("th");
       const short = m.short_model
@@ -809,14 +809,11 @@
         img.alt = "";
         flex.appendChild(img);
       }
-      const txtWrap = hEl("div");
-      txtWrap.appendChild(hEl("strong", "", `${it.role_label} · ${it.region.split("(")[0].trim()}`));
-      txtWrap.appendChild(document.createElement("br"));
-      const sub = hEl("span", "", `${kindLabel(it.kind)} · ${it.title.slice(0, 38) + (it.title.length > 38 ? "…" : "")}`);
-      sub.style.color = "#57534e";
-      sub.style.fontSize = "10.5px";
-      txtWrap.appendChild(sub);
+      const txtWrap = hEl("div", "matrix-item-text");
+      txtWrap.appendChild(hEl("strong", "matrix-case-title", `${it.role_label} · ${it.region.split("(")[0].trim()}`));
+      txtWrap.appendChild(hEl("span", "matrix-case-sub", it.title));
       flex.appendChild(txtWrap);
+      tdItem.title = `${kindLabel(it.kind)} · ${it.role_label} (${it.region}) — ${it.title}`;
       tdItem.appendChild(flex);
       tdItem.addEventListener("click", () => {
         state.qItemId = it.item_id;
