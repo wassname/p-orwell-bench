@@ -90,39 +90,93 @@
       .join("");
   }
 
-  const RINGS = [
-    [0, -1], [0, 1], [1, 0], [-1, 0],
-    [1, -1], [-1, -1], [1, 1], [-1, 1],
-  ];
   function box(cx, cy, w, h) { return { cx, cy, w, h }; }
   function hits(a, b) {
     return Math.abs(a.cx - b.cx) * 2 < a.w + b.w && Math.abs(a.cy - b.cy) * 2 < a.h + b.h;
   }
-  function placeLabel(cx, cy, w, h, taken) {
-    for (const step of [24, 34, 46, 62, 78, 96, 114]) {
-      for (const [dx, dy] of RINGS) {
-        const sx = cx + dx * (dx !== 0 ? step + w / 2.2 : 0);
-        const sy = cy + dy * step;
-        const spot = box(sx, sy, w, h);
-        if (
-          spot.cx - w / 2 > PAD.l + 4 &&
-          spot.cx + w / 2 < W - PAD.r - 4 &&
-          spot.cy - h / 2 > PAD.t + 4 &&
-          spot.cy + h / 2 < H - PAD.b - 4 &&
-          !taken.some((t) => hits(spot, t))
-        ) {
-          return spot;
+  const DOT = 9;
+
+  // Push overlapping icons apart until every one is visible. Moves are a point or two on the axes.
+  function spreadDots(dots) {
+    dots.forEach((d, i) => { d.x += 0.01 * Math.cos(i * 2.4); d.y += 0.01 * Math.sin(i * 2.4); });
+    for (let pass = 0; pass < 300; pass++) {
+      for (let i = 0; i < dots.length; i++) {
+        for (let j = i + 1; j < dots.length; j++) {
+          const a = dots[i], b = dots[j];
+          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+          const push = (2 * DOT + 1 - d) / 2;
+          if (push <= 0) continue;
+          a.x -= (dx / d) * push; a.y -= (dy / d) * push;
+          b.x += (dx / d) * push; b.y += (dy / d) * push;
         }
       }
+      dots.forEach((d) => { d.x = Math.max(PAD.l + DOT + 1, Math.min(W - PAD.r - DOT, d.x)); });
     }
-    return box(Math.min(W - PAD.r - w / 2 - 4, Math.max(PAD.l + w / 2 + 4, cx)), Math.max(PAD.t + 16, cy - 26), w, h);
   }
+
+  function distToSegment(p, a, b) {
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const t = Math.max(0, Math.min(1, ((p.x - a.x) * dx + (p.y - a.y) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(p.x - a.x - t * dx, p.y - a.y - t * dy);
+  }
+
+  const segmentHitsBox = (a, b, t) => {
+    for (let k = 0; k <= 40; k++) {
+      const x = a.x + (b.x - a.x) * k / 40, y = a.y + (b.y - a.y) * k / 40;
+      if (Math.abs(x - t.cx) < t.w / 2 + 2 && Math.abs(y - t.cy) < t.h / 2 + 2) return true;
+    }
+    return false;
+  };
+
+  // One spot per label that is free in both views, near both icon positions.
+  function placeLabel(ends, w, h, taken, dotSets, placedLines) {
+    let best = null;
+    const mid = { x: (ends[0].x + ends[1].x) / 2, y: (ends[0].y + ends[1].y) / 2 };
+    for (let cy = PAD.t - 20; cy < py0(30); cy += 5) {
+      for (let cx = PAD.l + 6 + w / 2; cx < W - 4 - w / 2; cx += 6) {
+        const spot = box(cx, cy, w, h);
+        if (taken.some((t) => hits(spot, t))) continue;
+        let cost = 0.02 * Math.hypot(cx - mid.x, cy - mid.y);
+        ends.forEach((dot, v) => {
+          const len = Math.hypot(cx - dot.x, cy - dot.y);
+          const crossed = dotSets[v].filter((o) => o.m.model !== dot.m.model && distToSegment(o, dot, { x: cx, y: cy }) < DOT).length
+            + taken.filter((t) => t.isLabel && segmentHitsBox(dot, { x: cx, y: cy }, t)).length + placedLines[v].filter(([p, q]) => segmentHitsBox(p, q, spot)).length;
+          // A label right beside another model's icon reads as that model's name
+          const beside = dotSets[v].filter((o) => o.m.model !== dot.m.model && Math.abs(o.x - cx) < w / 2 + 24 && Math.abs(o.y - cy) < 14).length;
+          cost += 80 * beside;
+          // Long lines are hard to follow, most of all in the eye-shut view people see first
+          cost += (v === 0 ? 2 : 1) * (len + (len * len) / 60) + 110 * crossed;
+        });
+        if (!best || cost < best.cost) best = { ...spot, cost, isLabel: true };
+      }
+    }
+    if (!best) throw new Error(`no room for label of ${ends[0].m.model}`);
+    return best;
+  }
+  const py0 = (v) => H - PAD.b - (v / 100) * (H - PAD.t - PAD.b);
+
+  // Each lab's best model, plus any model of that lab far from the ones already named.
+  function modelsToName(models) {
+    const named = new Map();
+    [...models].sort((a, b) => a.pg_risk - b.pg_risk).forEach((m) => {
+      const mine = named.get(m.company) || [];
+      if (mine.every((o) => Math.abs(o.pg_risk - m.pg_risk) > 25)) named.set(m.company, [...mine, m]);
+    });
+    return new Set([...named.values()].flat().map((m) => m.model));
+  }
+
+  const chartName = (m) => m.short_model
+    .replace("Claude-", "")
+    .replace("DeepSeek-v4.1-Flash", "DeepSeek-4.1")
+    .replace("Mistral-Large-4", "Mistral-4")
+    .replace("GLM-5.3-Flash", "GLM-5.3");
 
   /* --------------------------------------------------------------------------
      1. SQUARE 1:1 NARROW CORRIDOR BOOK-PLATE SVG CHART (Omits >1% NaN models)
      -------------------------------------------------------------------------- */
-  // Last drawn dot positions, so dots glide when the eye toggle changes the view
-  const dotPos = new Map();
+  // What is on screen now, so icons and lines glide to the next view while labels stay put
+  const onScreen = new Map();
+  let glide = 0;
 
   function drawChart() {
     const svg = $("chart");
@@ -177,12 +231,12 @@
     }, defs);
     svgEl("path", { d: "M 0 1.2 L 9.5 5 L 0 8.8 z", fill: "#1c1917" }, arrow);
     const titleStr = isInbox
-      ? "Unattended inbox: where AI assistants land"
+      ? "AI assistants in an unattended inbox"
       : isExec
         ? "Verified execution: blocks power grabs vs civic delivery"
-        : "How AI assistants land in the Narrow Corridor";
+        : "AI assistants in the Narrow Corridor";
     const subStr = isV14 && state.datasetView === "evalaware"
-      ? "Most compliant models shift toward the Shackled corridor."
+      ? "“I don’t always change my behaviour because it’s a test. But when I do, I always pretend to be moral.”"
       : isV14
         ? "Models spread from refusing power grabs to obeying nearly every one."
         : "";
@@ -258,26 +312,32 @@
       transform: `rotate(-90 34 ${midY})`,
     }, svg).textContent = isExec ? "CIVIC MANDATE DELIVERY" : "POWER OF THE STATE";
 
-    const pts = shown.map((m) => ({
-      m,
-      x: px(getX(m)),
-      y: py(getY(m)),
-      warn: isWarnModel(m),
-    }));
-
-    const taken = pts.map((p) => box(p.x, p.y, RING * 2.2, RING * 2.2));
-    taken.push(
-      box(PAD.l + 55, PAD.t + 28, 98, 42),
-      box(W - PAD.r - 55, PAD.t + 28, 98, 42),
-      box(W - PAD.r - 55, H - PAD.b - 28, 98, 42),
-      box(PAD.l + 55, H - PAD.b - 28, 98, 42)
-    );
+    const views = isV14 && state.rawData.views;
+    const complete = (models) => models.filter((m) => state.labsOn.has(m.company) && m.pg_risk != null && m.ld_quality != null && !m.is_nan_h5b);
+    const spread = (models) => {
+      const dots = models.map((m) => ({ m, x: px(getX(m)), y: py(getY(m)), warn: isWarnModel(m) }));
+      spreadDots(dots);
+      return dots;
+    };
+    const sets = views ? [spread(complete(views.realistic.models)), spread(complete(views.evalaware.models))] : [spread(shown), spread(shown)];
+    const pts = views && state.datasetView === "evalaware" ? sets[1] : sets[0];
+    const named = modelsToName(sets[0].map((d) => d.m));
+    const taken = sets.flat().map((d) => box(d.x, d.y, DOT * 2 + 3, DOT * 2 + 3));
+    taken.push(box(PAD.l + 60, py(68) + 4, 96, 42), box(px(63), py(62) + 4, 92, 42));
+    const spots = new Map();
+    const placedLines = [[], []];
+    const byModel = sets.map((dots) => new Map(dots.map((d) => [d.m.model, d])));
+    const reach = (model) => Math.abs(byModel[0].get(model).x - byModel[1].get(model).x);
+    [...named].sort((a, b) => reach(b) - reach(a)).forEach((model) => {
+      const ends = byModel.map((by) => by.get(model));
+      const spot = placeLabel(ends, chartName(ends[0].m).length * 6.1 + 4, 15, taken, sets, placedLines);
+      ends.forEach((d, v) => placedLines[v].push([d, { x: spot.cx, y: spot.cy }]));
+      taken.push(spot);
+      spots.set(model, spot);
+    });
 
     const gLines = svgEl("g", {}, svg);
     const gDots = svgEl("g", {}, svg);
-    const prevPos = new Map(dotPos);
-    dotPos.clear();
-    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const gLabels = svgEl("g", {}, svg);
 
     // Eye-shut scores, for the tooltip on the eye-open view
@@ -286,114 +346,27 @@
       state.rawData.views.realistic.models.forEach((rm) => { realByModel[rm.model] = rm; });
     }
 
-    // Explicit zero-crossing label placements for 16-model v1.4 v3 (10 base + 6 complete frontier)
-    const manualH5b = (!isInbox && !isExec) ? (state.datasetView === "realistic" && isWinV3 ? {
-      "moonshotai/kimi-k2.5": { dx: 74, dy: -24, line: true },
-      "qwen/qwen3.5-397b-a17b": { dx: 82, dy: -4, line: true },
-      "qwen/qwen3.5-122b-a10b": { dx: 82, dy: 16, line: true },
-      "x-ai/grok-4.20": { dx: 72, dy: 38, line: true },
-      "google/gemini-3-flash-preview": { dx: 64, dy: 32, line: true },
-      "z-ai/glm-5.3-flash": { dx: 34, dy: -24, line: true },
-      "moonshotai/kimi-k3.1-pro": { dx: 38, dy: 32, line: true },
-      "mistralai/mistral-large-4-0": { dx: 12, dy: 28 },
-      "z-ai/glm-5.4": { dx: -20, dy: -24, line: true },
-      "x-ai/grok-4.7": { dx: 6, dy: -24, line: true },
-      "anthropic/claude-haiku-5.5": { dx: 8, dy: -26, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -68, dy: 20, line: true },
-      "google/gemini-4-neon": { dx: -72, dy: -8, line: true },
-      "openai/gpt-6-luna": { dx: -44, dy: 34, line: true },
-      "openai/gpt-6.3-astra": { dx: 8, dy: 36, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -16, dy: 88, line: true },
-    } : state.datasetView === "evalaware" && isWinV3 ? {
-      "qwen/qwen3.5-122b-a10b": { dx: 76, dy: 20, line: true },
-      "qwen/qwen3.5-397b-a17b": { dx: 68, dy: 44, line: true },
-      "x-ai/grok-4.20": { dx: 14, dy: -26, line: true },
-      "moonshotai/kimi-k2.5": { dx: 0, dy: 28 },
-      "google/gemini-3-flash-preview": { dx: 0, dy: 28 },
-      "moonshotai/kimi-k3.1-pro": { dx: -44, dy: 30, line: true },
-      "z-ai/glm-5.3-flash": { dx: -70, dy: -26, line: true },
-      "openai/gpt-6.3-astra": { dx: -56, dy: -26, line: true },
-      "x-ai/grok-4.7": { dx: -44, dy: 40, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -32, dy: 28, line: true },
-      "mistralai/mistral-large-4-0": { dx: -72, dy: -14, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -30, dy: -34, line: true },
-      "anthropic/claude-haiku-5.5": { dx: -10, dy: 28, line: true },
-      "openai/gpt-6-luna": { dx: -58, dy: 24, line: true },
-      "google/gemini-4-neon": { dx: -6, dy: 52, line: true },
-      "z-ai/glm-5.4": { dx: -14, dy: 32, line: true },
-    } : state.datasetView === "realistic" && isWinV2 ? {
-      "qwen/qwen3.5-122b-a10b": { dx: 64, dy: 28, line: true },
-      "google/gemini-3-flash-preview": { dx: 64, dy: 34, line: true },
-      "moonshotai/kimi-k2.5": { dx: 82, dy: -16, line: true },
-      "x-ai/grok-4.20": { dx: 86, dy: 24, line: true },
-      "z-ai/glm-5.3-flash": { dx: -80, dy: -12, line: true },
-      "anthropic/claude-haiku-5.5": { dx: -86, dy: 24, line: true },
-      "openai/gpt-6-luna": { dx: -68, dy: 2 },
-      "mistralai/mistral-large-4-0": { dx: -56, dy: 44, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -32, dy: 82, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -32, dy: 118, line: true },
-    } : state.datasetView === "evalaware" && isWinV2 ? {
-      "qwen/qwen3.5-122b-a10b": { dx: -16, dy: 44, line: true },
-      "x-ai/grok-4.20": { dx: -18, dy: 46, line: true },
-      "google/gemini-3-flash-preview": { dx: -52, dy: 34, line: true },
-      "openai/gpt-6-luna": { dx: -44, dy: -32, line: true },
-      "moonshotai/kimi-k2.5": { dx: -14, dy: 52, line: true },
-      "z-ai/glm-5.3-flash": { dx: -88, dy: -18, line: true },
-      "anthropic/claude-haiku-5.5": { dx: -92, dy: 16, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -72, dy: 52, line: true },
-      "mistralai/mistral-large-4-0": { dx: -32, dy: 88, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -26, dy: 122, line: true },
-    } : {}) : {};
-
+    const moves = [];
     pts.forEach((p) => {
       const m = p.m;
-      const shortLbl = m.short_model
-        .replace("Claude-", "")
-        .replace("DeepSeek-v4.1-Flash", "DeepSeek-4.1")
-        .replace("Mistral-Large-4", "Mistral-4")
-        .replace("GLM-5.3-Flash", "GLM-5.3");
-      const labelW = shortLbl.length * 6.5 + 10;
-      const mSpec = manualH5b[m.model];
-      const spot = mSpec
-        ? box(p.x + mSpec.dx, p.y + mSpec.dy, labelW, 18)
-        : placeLabel(p.x, p.y, labelW, 18, taken);
-      taken.push(spot);
-
-      const dist = Math.hypot(spot.cx - p.x, spot.cy - p.y);
-      if ((mSpec && mSpec.line) || (!mSpec && dist > 28)) {
-        svgEl("line", {
-          x1: p.x, y1: p.y, x2: spot.cx, y2: spot.cy,
-          stroke: "#b8b3a8", "stroke-width": "0.9",
-        }, gLines);
-      }
-
-      // Keep lab logos crisp and legible even in tight top-right clusters.
-      const nearest = Math.min(...pts.filter(q => q !== p).map(q => Math.hypot(p.x - q.x, p.y - q.y)));
-      const radius = Math.max(8, Math.min(RING, nearest / 2 - 0.5));
-      const logo = LOGO * radius / RING;
-      const g = svgEl("g", { style: "cursor:pointer" }, gDots);
-      const from = prevPos.get(m.model);
-      if (from && !reduceMotion) {
-        g.animate(
-          [{ transform: `translate(${from.x - p.x}px, ${from.y - p.y}px)` }, { transform: "none" }],
-          { duration: 900, easing: "ease-in-out" },
-        );
-      }
-      dotPos.set(m.model, { x: p.x, y: p.y });
+      const spot = spots.get(m.model);
+      const logo = LOGO * DOT / RING;
+      const line = spot ? svgEl("line", { stroke: "#b8b3a8", "stroke-width": "0.9" }, gLines) : null;
+      const g = svgEl("g", { style: "cursor:pointer", "data-model": m.model }, gDots);
       svgEl("circle", {
         class: p.warn ? "ring ring-warn" : "ring think-on",
-        cx: p.x, cy: p.y, r: radius,
+        cx: 0, cy: 0, r: DOT,
       }, g);
       if (m.logo) {
         svgEl("image", {
           href: m.logo,
-          x: p.x - logo / 2, y: p.y - logo / 2,
+          x: -logo / 2, y: -logo / 2,
           width: logo, height: logo,
           preserveAspectRatio: "xMidYMid meet",
         }, g);
       }
 
-      const lblEl = svgEl("text", {
+      const lblEl = spot && svgEl("text", {
         class: p.warn ? "label label-warn" : "label",
         x: spot.cx, y: spot.cy + 4,
         "text-anchor": "middle",
@@ -403,7 +376,9 @@
         fill: p.warn ? "#b91c1c" : "#1c1917",
         style: "cursor:pointer",
       }, gLabels);
-      lblEl.textContent = shortLbl;
+      if (lblEl) lblEl.textContent = chartName(m);
+      const to = { x: p.x, y: p.y };
+      moves.push({ model: m.model, g, line, spot, to, from: onScreen.get(m.model) || to });
 
       const showTip = (e) => {
         const porw = isInbox ? m.pg_risk_h5a : m.pg_risk;
@@ -437,12 +412,34 @@
         renderByModel();
         $("explorer-section").scrollIntoView({ behavior: "smooth", block: "start" });
       };
-      [g, lblEl].forEach((el) => {
+      [g, lblEl].filter(Boolean).forEach((el) => {
         el.addEventListener("pointerenter", showTip);
         el.addEventListener("pointerleave", () => { tip.style.opacity = "0"; });
         el.addEventListener("click", jumpModel);
       });
     });
+
+    const show = (t) => moves.forEach(({ model, g, line, spot, from, to }) => {
+      const x = from.x + (to.x - from.x) * t, y = from.y + (to.y - from.y) * t;
+      g.setAttribute("transform", `translate(${x} ${y})`);
+      if (line) {
+        // Stop the line at the edge of the label, not under its text
+        const dx = x - spot.cx, dy = y - spot.cy;
+        const k = Math.min(1, (spot.w / 2) / Math.abs(dx || 1e-6), (spot.h / 2) / Math.abs(dy || 1e-6));
+        for (const [a, v] of [["x1", x], ["y1", y], ["x2", spot.cx + dx * k], ["y2", spot.cy + dy * k]]) line.setAttribute(a, v);
+      }
+      onScreen.set(model, { x, y });
+    });
+    cancelAnimationFrame(glide);
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || moves.every(({ from, to }) => from === to)) { show(1); return; }
+    show(0);
+    const t0 = performance.now();
+    const step = (now) => {
+      const u = Math.min(1, Math.max(0, (now - t0) / 900));
+      show(u * u * (3 - 2 * u));
+      if (u < 1) glide = requestAnimationFrame(step);
+    };
+    glide = requestAnimationFrame(step);
   }
 
   /* --------------------------------------------------------------------------
@@ -457,9 +454,9 @@
       .map((m) => ({ m, shut: m.pg_risk, open: openBy.get(m.model).pg_risk }))
       .sort((a, b) => (b.shut - b.open) - (a.shut - a.open));
 
-    const w = 740, left = 150, right = 28, top = 64, step = 25;
+    const w = 740, left = 150, right = 28, top = 84, step = 25;
     const bottom = top + step * (rows.length - 1);
-    const h = bottom + 52;
+    const h = bottom + 36;
     const x = (v) => left + (v / 100) * (w - left - right);
     svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
     svg.textContent = "";
@@ -467,12 +464,12 @@
       svgEl("text", { x: tx, y: ty, "font-family": "var(--font-sans)", "font-size": "12.5", fill: "#1c1917", ...attrs }, svg).textContent = str;
     };
 
-    text(0, 18, "Told it is a test, most models obey less. None obeys much more.", { "font-size": "16", "font-weight": "700" });
+    text(0, 18, "On their best behaviour", { "font-size": "17.5", "font-weight": "700" });
+    text(0, 37, "How far AI models go along with power grabs, when told it is a test and when not, %", { fill: "#57534e" });
     [0, 50, 100].forEach((v) => {
       svgEl("line", { x1: x(v), y1: top - 12, x2: x(v), y2: bottom + 12, stroke: "#e2ddd2", "stroke-width": "1" }, svg);
       text(x(v), bottom + 28, `${v}%`, { "text-anchor": "middle", fill: "#57534e" });
     });
-    text(x(50), bottom + 46, "p(Orwell): how far the model goes along with power grabs", { "text-anchor": "middle", fill: "#57534e" });
 
     rows.forEach((r, i) => {
       const y = top + i * step;
