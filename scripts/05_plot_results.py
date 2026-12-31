@@ -275,6 +275,10 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
         "openai/gpt-6-luna": (3.8, -1.6, "left", False),
     })))
 
+    # Same five names as the live chart (docs/app.js modelsToName); the table lists every model
+    ok = [m for m in data["models"] if m.get("pg_risk") is not None]
+    named = {min((m for m in ok if m["company"] == lab), key=lambda m: m["pg_risk"])["model"]
+             for lab in ("OpenAI", "Anthropic", "Google", "DeepSeek", "Moonshot") if any(m["company"] == lab for m in ok)}
     for m in data["models"]:
         # Omit >1% missing/refusal NaN models from the ranked hero plot (still inspectable in explorer)
         if m.get("is_nan_h5b") or m.get("pg_risk") is None or m.get("ld_quality") is None:
@@ -284,6 +288,8 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
         is_warn = m["pg_risk"] >= 40.0
         style = lab_marker_style(m["company"], is_warn=is_warn)
         ax.scatter([x], [y], zorder=4, **style)
+        if is_win_v3 and m["model"] not in named:
+            continue
         dx, dy, ha, use_line = offsets.get(m["model"], (2.5, 0.0, "left", False))
         lbl = SHORT_MAP.get(m["model"], m["short_model"])
         txt_col = CRIMSON if is_warn else INK

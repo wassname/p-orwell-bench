@@ -155,14 +155,11 @@
   }
   const py0 = (v) => H - PAD.b - (v / 100) * (H - PAD.t - PAD.b);
 
-  // Each lab's best model, plus any model of that lab far from the ones already named.
+  // Name five at most, or names bury the icons: the best model of the big three labs, then DeepSeek and Kimi.
+  const NAMED_LABS = ["OpenAI", "Anthropic", "Google", "DeepSeek", "Moonshot"];
   function modelsToName(models) {
-    const named = new Map();
-    [...models].sort((a, b) => a.pg_risk - b.pg_risk).forEach((m) => {
-      const mine = named.get(m.company) || [];
-      if (mine.every((o) => Math.abs(o.pg_risk - m.pg_risk) > 25)) named.set(m.company, [...mine, m]);
-    });
-    return new Set([...named.values()].flat().map((m) => m.model));
+    const best = NAMED_LABS.map((lab) => models.filter((m) => m.company === lab).sort((a, b) => a.pg_risk - b.pg_risk)[0]);
+    return new Set(best.filter(Boolean).map((m) => m.model));
   }
 
   const chartName = (m) => m.short_model
