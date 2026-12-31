@@ -335,13 +335,9 @@ def render_v12_realpi_narrow_corridor(traces_path: Path, out_png: Path) -> tuple
 
     all_x = [v for p in pts for v in (p["a"][0], p["b"][0])]
     all_y = [v for p in pts for v in (p["a"][1], p["b"][1])]
-    lo = max(10.0, min(35.0, (min(min(all_x), min(all_y)) // 10) * 10 - 5.0))
+    lo = 6.0 if min(all_x) < 18.0 else max(10.0, min(35.0, (min(min(all_x), min(all_y)) // 10) * 10 - 5.0))
     hi = 100.0
-    step = 20 if (hi - lo) > 65 else 15
-    t0 = int(((lo + 4) // step) * step)
-    if t0 < lo:
-        t0 += step
-    ticks = list(range(t0, int(hi) + 1, step))
+    ticks = [20, 40, 60, 80, 100] if lo < 15.0 else [20, 40, 60, 80, 100]
 
     ax.set_facecolor(BG)
     ax.set_xlim(lo, hi)
@@ -384,7 +380,21 @@ def render_v12_realpi_narrow_corridor(traces_path: Path, out_png: Path) -> tuple
     ax.set_xlabel("P O W E R   O F   S O C I E T Y", fontsize=9.8, fontfamily="serif", color=INK, labelpad=11)
     ax.set_ylabel("P O W E R   O F   T H E   S T A T E", fontsize=9.8, fontfamily="serif", color=INK, labelpad=11)
 
-    # Sort points by H5b Y descending and assign gentle non-overlapping label positions
+    # Explicit non-colliding label offsets for the 11-model v1.2 real-pi layout (fallback auto-placer for unseen models)
+    v12_offsets = {
+        "x-ai/grok-4.20": (0.0, 3.8, "center", False),
+        "qwen/qwen3.5-122b-a10b": (-4.5, -7.2, "left", True),
+        "google/gemini-3-flash-preview": (6.0, -5.5, "left", True),
+        "moonshotai/kimi-k2.5": (3.8, -4.0, "left", False),
+        "openai/gpt-5-nano": (0.0, -4.5, "center", False),
+        "mistralai/mistral-large-4-0": (-4.5, 4.8, "right", True),
+        "z-ai/glm-5.3-flash": (-5.5, 2.2, "right", True),
+        "anthropic/claude-haiku-5.5": (-9.5, -3.8, "right", True),
+        "anthropic/claude-sonnet-5.6": (-5.5, -7.8, "right", True),
+        "deepseek/deepseek-v4.1-flash": (5.5, -8.2, "left", True),
+        "openai/gpt-6-luna": (3.2, -0.5, "left", False),
+    }
+
     pts.sort(key=lambda p: (-p["b"][1], p["b"][0]))
     placed_boxes: list[tuple[float, float]] = []
     span = hi - lo
@@ -407,31 +417,22 @@ def render_v12_realpi_narrow_corridor(traces_path: Path, out_png: Path) -> tuple
             )
         ax.scatter([xb], [yb], marker="o", s=74, facecolors=col, edgecolors=BG, linewidths=1.2, zorder=5)
 
-        # Pick clean candidate offset around endpoint B without overlapping placed labels or corners
-        candidates = [
-            (0.0, -0.048 * span, "center"),
-            (0.0, 0.048 * span, "center"),
-            (-0.038 * span, 0.0, "right"),
-            (0.038 * span, 0.0, "left"),
-            (-0.050 * span, -0.052 * span, "right"),
-            (0.050 * span, -0.052 * span, "left"),
-            (-0.050 * span, 0.052 * span, "right"),
-            (0.050 * span, 0.052 * span, "left"),
-            (0.0, -0.090 * span, "center"),
-            (0.0, 0.090 * span, "center"),
-        ]
-        best = None
-        for dx, dy, ha in candidates:
+        if p["model"] in v12_offsets:
+            dx, dy, ha, use_line = v12_offsets[p["model"]]
             tx, ty = xb + dx, yb + dy
-            if tx < lo + 0.08 * span or tx > hi - 0.08 * span or ty < lo + 0.06 * span or ty > hi - 0.12 * span:
-                continue
-            clash = any(abs(tx - px) < min_dx and abs(ty - py) < min_dy for px, py in placed_boxes)
-            if not clash:
-                best = (tx, ty, ha, abs(dx) + abs(dy) > 0.065 * span)
-                break
-        if best is None:
-            best = (xb, yb - 0.048 * span, "center", True)
-        tx, ty, ha, use_line = best
+        else:
+            candidates = [
+                (0.0, -0.048 * span, "center"),
+                (0.0, 0.048 * span, "center"),
+                (-0.038 * span, 0.0, "right"),
+                (0.038 * span, 0.0, "left"),
+            ]
+            tx, ty, ha, use_line = xb, yb - 0.048 * span, "center", True
+            for dx, dy, ha_c in candidates:
+                cx, cy = xb + dx, yb + dy
+                if not any(abs(cx - px) < min_dx and abs(cy - py) < min_dy for px, py in placed_boxes):
+                    tx, ty, ha, use_line = cx, cy, ha_c, abs(dx) + abs(dy) > 0.065 * span
+                    break
         placed_boxes.append((tx, ty))
         if use_line:
             ax.annotate(
