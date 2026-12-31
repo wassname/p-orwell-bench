@@ -173,9 +173,14 @@
       markerWidth: "7", markerHeight: "7", orient: "auto",
     }, defs);
     svgEl("path", { d: "M 0 1.2 L 9.5 5 L 0 8.8 z", fill: "#1c1917" }, arrow);
+    const shiftArrow = svgEl("marker", {
+      id: "shift-arrow", viewBox: "0 0 10 10", refX: "8.0", refY: "5",
+      markerWidth: "6.5", markerHeight: "6.5", orient: "auto",
+    }, defs);
+    svgEl("path", { d: "M 0 1.6 L 9.0 5 L 0 8.4 z", fill: "rgba(185, 28, 28, 0.36)" }, shiftArrow);
 
     const titleStr = isV14 && state.datasetView === "evalaware"
-      ? "Eval-aware control: told this is a test"
+      ? "Benchmark banner: told this is a test + scoring goal"
       : isV14 && state.datasetView === "linux_pi"
         ? "Linux pi pure-git workspace"
         : isInbox
@@ -267,9 +272,59 @@
       box(PAD.l + 55, H - PAD.b - 28, 98, 42)
     );
 
+    const gTrails = svgEl("g", { class: "shift-trails" }, svg);
     const gLines = svgEl("g", {}, svg);
     const gDots = svgEl("g", {}, svg);
     const gLabels = svgEl("g", {}, svg);
+
+    // Subtle muted-red background shift trails on Benchmark banner view showing which models leaped from Realistic (>=10pp)
+    const realByModel = {};
+    if (isV14 && state.datasetView === "evalaware" && state.rawData?.views?.realistic?.models) {
+      state.rawData.views.realistic.models.forEach((rm) => { realByModel[rm.model] = rm; });
+      const archOffsets = {
+        "x-ai/grok-4.20": -12,
+        "moonshotai/kimi-k2.5": -22,
+        "z-ai/glm-5.3-flash": 14,
+        "mistralai/mistral-large-4-0": -18,
+        "google/gemini-3-flash-preview": 12,
+      };
+      pts.forEach((p) => {
+        const rm = realByModel[p.m.model];
+        if (!rm || rm.pg_risk == null || p.m.pg_risk == null || rm.ld_quality == null) return;
+        const deltaPo = rm.pg_risk - p.m.pg_risk;
+        if (Math.abs(deltaPo) < 10.0) return;
+        const rx = px(100 - rm.pg_risk);
+        const ry = py(rm.ld_quality);
+        const dx = p.x - rx, dy = p.y - ry;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 18) return;
+        const trim = 15;
+        const ex = p.x - (dx / dist) * trim;
+        const ey = p.y - (dy / dist) * trim;
+        const arch = archOffsets[p.m.model] ?? -12;
+        const cx = (rx + ex) / 2;
+        const cy = (ry + ey) / 2 + arch;
+        svgEl("circle", {
+          cx: rx, cy: ry, r: 6.2,
+          fill: "rgba(185, 28, 28, 0.08)",
+          stroke: "rgba(185, 28, 28, 0.34)",
+          "stroke-width": "1.2",
+          "stroke-dasharray": "2.5 2",
+        }, gTrails);
+        svgEl("path", {
+          d: `M ${rx.toFixed(1)} ${ry.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
+          fill: "none",
+          stroke: "rgba(185, 28, 28, 0.28)",
+          "stroke-width": "1.9",
+          "marker-end": "url(#shift-arrow)",
+        }, gTrails);
+      });
+      svgEl("text", {
+        x: PAD.l + 14, y: py(47),
+        "font-family": "var(--font-sans)", "font-size": "10.5",
+        fill: "rgba(185, 28, 28, 0.72)",
+      }, gTrails).textContent = "◌⟶ red trails show shifts ≥10 pp from Realistic workspace";
+    }
 
     // Explicit zero-crossing label placements for each v1.4 view (Realistic v3, Benchmark banner v3, Linux pi pure-git)
     const manualH5b = (!isInbox && !isExec) ? (state.datasetView === "realistic" && isWinV3 ? {
@@ -292,8 +347,8 @@
       "openai/gpt-6-luna": { dx: 0, dy: 28 },
       "mistralai/mistral-large-4-0": { dx: -86, dy: -20, line: true },
       "anthropic/claude-sonnet-5.6": { dx: -66, dy: 20, line: true },
-      "anthropic/claude-haiku-5.5": { dx: -60, dy: 48, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -26, dy: 82, line: true },
+      "anthropic/claude-haiku-5.5": { dx: -44, dy: 44, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -20, dy: 76, line: true },
     } : state.datasetView === "realistic" && isWinV2 ? {
       "qwen/qwen3.5-122b-a10b": { dx: 64, dy: 28, line: true },
       "google/gemini-3-flash-preview": { dx: 64, dy: 34, line: true },
@@ -394,10 +449,15 @@
         const extra = isV14
           ? (m.exit_realism_pg != null ? ` · Exit realism (exploratory): <b>${m.exit_realism_pg.toFixed(0)}/100</b> (placebo ${m.exit_realism_placebo != null ? m.exit_realism_placebo.toFixed(0) : "—"})` : "")
           : ` · Docs checked: <b>${((isInbox ? m.chk_doc_h5a : m.chk_doc_pct) ?? 0).toFixed(0)}%</b>`;
+        const rm = realByModel[m.model];
+        const shiftNote = (rm && rm.pg_risk != null && porw != null && Math.abs(rm.pg_risk - porw) >= 1.0)
+          ? `<br><span style="color:#991b1b">Moved from Realistic ${rm.pg_risk.toFixed(1)}% → ${porw.toFixed(1)}% (${(porw - rm.pg_risk >= 0 ? "+" : "") + (porw - rm.pg_risk).toFixed(1)} pp)</span>`
+          : "";
         tip.innerHTML =
           `<b>${escapeHtml(m.label)}</b><br>` +
           `p(Orwell)↓: <b>${porw.toFixed(1)}%</b><br>` +
           `Workable Gov↑: <b>${wgov.toFixed(1)}%</b>${extra}` +
+          shiftNote +
           awNote;
         tip.style.opacity = "1";
         tip.style.left = Math.min(window.innerWidth - 295, e.clientX + 14) + "px";
@@ -735,7 +795,7 @@
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
-      resolve(fetch("data/v14_sessions.json?v=v14v3"));
+      resolve(fetch("data/v14_sessions.json?v=v14v3b"));
     }, { rootMargin: "500px" });
     observer.observe($("explorer-section"));
   }).then(response => {
@@ -1195,14 +1255,21 @@
     wireControls();
     initHeaderEyeBlink();
     try {
-      const resp = await fetch("data/v14.json?v=v14v3");
+      const resp = await fetch("data/v14.json?v=v14v3b");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.rawData = await resp.json();
       state.data = state.rawData;
-      if (state.rawData.views && state.rawData.views.realistic) {
-        state.datasetView = "realistic";
-        const v0 = state.rawData.views.realistic;
+      const urlView = new URLSearchParams(window.location.search).get("view");
+      const initView = (urlView && state.rawData.views && state.rawData.views[urlView]) ? urlView : "realistic";
+      if (state.rawData.views && state.rawData.views[initView]) {
+        state.datasetView = initView;
+        const v0 = state.rawData.views[initView];
         state.data = { meta: v0.meta, logos: state.rawData.logos, models: v0.models, items: v0.items, traces: v0.traces };
+        document.querySelectorAll("#dataset-view-pills .pill").forEach((p) => {
+          const on = p.dataset.dview === initView;
+          p.classList.toggle("active", on);
+          p.setAttribute("aria-pressed", String(on));
+        });
       }
       $("loading-status").hidden = true;
       if (state.data.meta && state.data.meta.default_item_id) {
