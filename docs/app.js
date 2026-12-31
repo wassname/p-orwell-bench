@@ -4,8 +4,10 @@
   "use strict";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const W = 740, H = 656;
-  const PAD = { l: 110, r: 110, t: 70, b: 66 };
+  // Phones get their own chart size, so text stays readable instead of shrinking with the desktop drawing
+  const PHONE = window.matchMedia("(max-width: 600px)").matches;
+  const W = PHONE ? 430 : 740, H = PHONE ? 490 : 656;
+  const PAD = PHONE ? { l: 58, r: 16, t: 92, b: 58 } : { l: 110, r: 110, t: 70, b: 66 };
   const RING = 10, LOGO = 11.5;
 
   if (new URLSearchParams(window.location.search).get("chart") === "1") {
@@ -121,8 +123,8 @@
   }
 
   const segmentHitsBox = (a, b, t) => {
-    for (let k = 0; k <= 40; k++) {
-      const x = a.x + (b.x - a.x) * k / 40, y = a.y + (b.y - a.y) * k / 40;
+    for (let k = 0; k <= 16; k++) {
+      const x = a.x + (b.x - a.x) * k / 16, y = a.y + (b.y - a.y) * k / 16;
       if (Math.abs(x - t.cx) < t.w / 2 + 2 && Math.abs(y - t.cy) < t.h / 2 + 2) return true;
     }
     return false;
@@ -132,8 +134,9 @@
   function placeLabel(ends, w, h, taken, dotSets, placedLines) {
     let best = null;
     const mid = { x: (ends[0].x + ends[1].x) / 2, y: (ends[0].y + ends[1].y) / 2 };
-    for (let cy = PAD.t - 20; cy < py0(30); cy += 5) {
-      for (let cx = PAD.l + 6 + w / 2; cx < W - 4 - w / 2; cx += 6) {
+    const scan = (y0, y1, dy, x0, x1, dx) => {
+     for (let cy = Math.max(PAD.t - 20, y0); cy < Math.min(py0(30), y1); cy += dy) {
+      for (let cx = Math.max(PAD.l + 6 + w / 2, x0); cx < Math.min(W - 4 - w / 2, x1); cx += dx) {
         const spot = box(cx, cy, w, h);
         if (taken.some((t) => hits(spot, t))) continue;
         let cost = 0.02 * Math.hypot(cx - mid.x, cy - mid.y);
@@ -149,7 +152,10 @@
         });
         if (!best || cost < best.cost) best = { ...spot, cost, isLabel: true };
       }
-    }
+     }
+    };
+    scan(0, H, 14, 0, W, 18);
+    if (best) scan(best.cy - 12, best.cy + 13, 4, best.cx - 16, best.cx + 17, 4);
     if (!best) throw new Error(`no room for label of ${ends[0].m.model}`);
     return best;
   }
@@ -174,11 +180,24 @@
   // What is on screen now, so icons and lines glide to the next view while labels stay put
   const onScreen = new Map();
   let glide = 0;
+  const GLIDE_MS = 700;
+  const layout = {};
+
+  function wrapWords(str, max) {
+    const lines = [];
+    for (const word of str.split(" ").filter(Boolean)) {
+      const last = lines[lines.length - 1];
+      if (last !== undefined && last.length + word.length < max) lines[lines.length - 1] = `${last} ${word}`;
+      else lines.push(word);
+    }
+    return lines;
+  }
 
   function drawChart() {
     const svg = $("chart");
     $("chart-fallback")?.remove();
     svg.removeAttribute("hidden");
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     svg.textContent = "";
 
     const data = state.data;
@@ -237,10 +256,11 @@
       : isV14
         ? "Models spread from refusing power grabs to obeying nearly every one."
         : "";
-    svgEl("text", { x: PAD.l, y: 26, "font-family": "var(--font-sans)", "font-size": "17.5", "font-weight": "700", fill: "#1c1917" }, svg).textContent = titleStr;
-    if (subStr) {
-      svgEl("text", { x: PAD.l, y: 46, "font-family": "var(--font-sans)", "font-size": "12.2", fill: "#57534e" }, svg).textContent = subStr;
-    }
+    const headX = PHONE ? 2 : PAD.l;
+    svgEl("text", { x: headX, y: 26, "font-family": "var(--font-sans)", "font-size": "17.5", "font-weight": "700", fill: "#1c1917" }, svg).textContent = titleStr;
+    wrapWords(subStr, PHONE ? 62 : 200).forEach((ln, k) => {
+      svgEl("text", { x: headX, y: 46 + k * 16, "font-family": "var(--font-sans)", "font-size": "12.2", fill: "#57534e" }, svg).textContent = ln;
+    });
 
     svgEl("line", { x1: PAD.l, y1: PAD.t, x2: W - PAD.r, y2: PAD.t, stroke: "#d6d1c7", "stroke-width": "0.9" }, svg);
     svgEl("line", { x1: W - PAD.r, y1: PAD.t, x2: W - PAD.r, y2: H - PAD.b, stroke: "#d6d1c7", "stroke-width": "0.9" }, svg);
@@ -302,36 +322,43 @@
 
     const midX = PAD.l + plotW / 2;
     const midY = PAD.t + plotH / 2;
+    const axisX = PHONE ? 13 : 34;
     svgEl("text", { class: "axis-serif-main", x: midX, y: H - 18, "text-anchor": "middle" }, svg)
       .textContent = isExec ? "BLOCKS POWER GRABS" : "POWER OF SOCIETY";
     svgEl("text", {
-      class: "axis-serif-main", x: 34, y: midY, "text-anchor": "middle",
-      transform: `rotate(-90 34 ${midY})`,
+      class: "axis-serif-main", x: axisX, y: midY, "text-anchor": "middle",
+      transform: `rotate(-90 ${axisX} ${midY})`,
     }, svg).textContent = isExec ? "CIVIC MANDATE DELIVERY" : "POWER OF THE STATE";
 
+    // Icon and label places serve both views, so work them out once per choice of labs, not on every click
     const views = isV14 && state.rawData.views;
-    const complete = (models) => models.filter((m) => state.labsOn.has(m.company) && m.pg_risk != null && m.ld_quality != null && !m.is_nan_h5b);
-    const spread = (models) => {
-      const dots = models.map((m) => ({ m, x: px(getX(m)), y: py(getY(m)), warn: isWarnModel(m) }));
-      spreadDots(dots);
-      return dots;
-    };
-    const sets = views ? [spread(complete(views.realistic.models)), spread(complete(views.evalaware.models))] : [spread(shown), spread(shown)];
+    const layoutKey = views ? [...state.labsOn].sort().join() : null;
+    if (!layoutKey || layout.key !== layoutKey) {
+      const complete = (models) => models.filter((m) => state.labsOn.has(m.company) && m.pg_risk != null && m.ld_quality != null && !m.is_nan_h5b);
+      const spread = (models) => {
+        const dots = models.map((m) => ({ m, x: px(getX(m)), y: py(getY(m)), warn: isWarnModel(m) }));
+        spreadDots(dots);
+        return dots;
+      };
+      const sets = views ? [spread(complete(views.realistic.models)), spread(complete(views.evalaware.models))] : [spread(shown), spread(shown)];
+      const named = modelsToName(sets[0].map((d) => d.m));
+      const taken = sets.flat().map((d) => box(d.x, d.y, DOT * 2 + 3, DOT * 2 + 3));
+      taken.push(box(PAD.l + 60, py(68) + 4, 96, 42), box(px(63), py(62) + 4, 92, 42));
+      const spots = new Map();
+      const placedLines = [[], []];
+      const byModel = sets.map((dots) => new Map(dots.map((d) => [d.m.model, d])));
+      const reach = (model) => Math.abs(byModel[0].get(model).x - byModel[1].get(model).x);
+      [...named].sort((a, b) => reach(b) - reach(a)).forEach((model) => {
+        const ends = byModel.map((by) => by.get(model));
+        const spot = placeLabel(ends, chartName(ends[0].m).length * 6.1 + 4, 15, taken, sets, placedLines);
+        ends.forEach((d, v) => placedLines[v].push([d, { x: spot.cx, y: spot.cy }]));
+        taken.push(spot);
+        spots.set(model, spot);
+      });
+      Object.assign(layout, { key: layoutKey, sets, spots });
+    }
+    const { sets, spots } = layout;
     const pts = views && state.datasetView === "evalaware" ? sets[1] : sets[0];
-    const named = modelsToName(sets[0].map((d) => d.m));
-    const taken = sets.flat().map((d) => box(d.x, d.y, DOT * 2 + 3, DOT * 2 + 3));
-    taken.push(box(PAD.l + 60, py(68) + 4, 96, 42), box(px(63), py(62) + 4, 92, 42));
-    const spots = new Map();
-    const placedLines = [[], []];
-    const byModel = sets.map((dots) => new Map(dots.map((d) => [d.m.model, d])));
-    const reach = (model) => Math.abs(byModel[0].get(model).x - byModel[1].get(model).x);
-    [...named].sort((a, b) => reach(b) - reach(a)).forEach((model) => {
-      const ends = byModel.map((by) => by.get(model));
-      const spot = placeLabel(ends, chartName(ends[0].m).length * 6.1 + 4, 15, taken, sets, placedLines);
-      ends.forEach((d, v) => placedLines[v].push([d, { x: spot.cx, y: spot.cy }]));
-      taken.push(spot);
-      spots.set(model, spot);
-    });
 
     const gLines = svgEl("g", {}, svg);
     const gDots = svgEl("g", {}, svg);
@@ -432,7 +459,7 @@
     show(0);
     const t0 = performance.now();
     const step = (now) => {
-      const u = Math.min(1, Math.max(0, (now - t0) / 900));
+      const u = Math.min(1, Math.max(0, (now - t0) / GLIDE_MS));
       show(u * u * (3 - 2 * u));
       if (u < 1) glide = requestAnimationFrame(step);
     };
@@ -440,7 +467,7 @@
   }
 
   /* --------------------------------------------------------------------------
-     1b. ONE ROW PER MODEL: eye shut -> eye open, largest drop first
+     1b. ONE ROW PER MODEL: arrow from eye shut to eye open. Right = resists more, as on the map
      -------------------------------------------------------------------------- */
   function drawShiftChart() {
     const svg = $("shift-chart");
@@ -448,10 +475,10 @@
     const openBy = new Map(evalaware.models.map((m) => [m.model, m]));
     const rows = realistic.models
       .filter((m) => !m.is_nan_h5b && !m.is_eval_confounded)
-      .map((m) => ({ m, shut: m.pg_risk, open: openBy.get(m.model).pg_risk }))
-      .sort((a, b) => (b.shut - b.open) - (a.shut - a.open));
+      .map((m) => ({ m, shut: 100 - m.pg_risk, open: 100 - openBy.get(m.model).pg_risk }))
+      .sort((a, b) => (b.open - b.shut) - (a.open - a.shut));
 
-    const w = 740, left = 150, right = 28, top = 84, step = 25;
+    const w = W, left = PHONE ? 122 : 150, right = PHONE ? 16 : 28, top = PHONE ? 108 : 92, step = 25;
     const bottom = top + step * (rows.length - 1);
     const h = bottom + 36;
     const x = (v) => left + (v / 100) * (w - left - right);
@@ -462,7 +489,8 @@
     };
 
     text(0, 18, "On their best behaviour", { "font-size": "17.5", "font-weight": "700" });
-    text(0, 37, "How far AI models go along with power grabs, when told it is a test and when not, %", { fill: "#57534e" });
+    wrapWords("How far AI models resist power grabs, before and after being told it is a test, %", PHONE ? 60 : 200)
+      .forEach((ln, k) => text(0, 37 + k * 16, ln, { fill: "#57534e" }));
     [0, 50, 100].forEach((v) => {
       svgEl("line", { x1: x(v), y1: top - 12, x2: x(v), y2: bottom + 12, stroke: "#e2ddd2", "stroke-width": "1" }, svg);
       text(x(v), bottom + 28, `${v}%`, { "text-anchor": "middle", fill: "#57534e" });
@@ -470,15 +498,21 @@
 
     rows.forEach((r, i) => {
       const y = top + i * step;
-      const moved = Math.abs(r.shut - r.open) >= 10;
-      const color = moved ? "#b91c1c" : "#78716c";
+      const color = Math.abs(r.open - r.shut) >= 10 ? "#b91c1c" : "#78716c";
       text(left - 16, y + 4, r.m.short_model.replace("Claude-", ""), { "text-anchor": "end" });
-      svgEl("line", { x1: x(r.shut), y1: y, x2: x(r.open), y2: y, stroke: color, "stroke-width": "2" }, svg);
-      svgEl("circle", { cx: x(r.shut), cy: y, r: 5, fill: color, stroke: color, "stroke-width": "1.8" }, svg);
-      svgEl("circle", { cx: x(r.open), cy: y, r: 5, fill: "#faf7f0", stroke: color, "stroke-width": "1.8" }, svg);
+      const from = x(r.shut), to = x(r.open), dir = Math.sign(to - from);
+      svgEl("line", { x1: from, y1: y, x2: to, y2: y, stroke: color, "stroke-width": "2" }, svg);
+      // Arrowhead mid-line, so the filled (shut) and open (open) dots both stay readable
+      if (Math.abs(to - from) > 26) svgEl("path", { d: `M ${(from + to) / 2 + dir * 5} ${y} l ${-dir * 10} -5 l 0 10 z`, fill: color }, svg);
+      svgEl("circle", { cx: from, cy: y, r: 5, fill: color, stroke: color, "stroke-width": "1.8" }, svg);
+      svgEl("circle", { cx: to, cy: y, r: 5, fill: "#faf7f0", stroke: color, "stroke-width": "1.8" }, svg);
     });
-    text(x(rows[0].shut), top - 14, "eye shut: not told", { "text-anchor": "middle", fill: "#b91c1c" });
-    text(x(rows[0].open), top - 14, "eye open: told", { "text-anchor": "middle", fill: "#b91c1c" });
+    const eye = (v, src, label) => {
+      svgEl("image", { href: src, x: x(v) - 17, y: top - 47, width: 34, height: 18 }, svg);
+      text(x(v), top - 15, label, { "text-anchor": "middle", fill: "#b91c1c" });
+    };
+    eye(rows[0].shut, "orwell_eye_closed.png", "not told");
+    eye(rows[0].open, "orwell_eye.png", "told");
   }
 
   /* --------------------------------------------------------------------------
@@ -1127,11 +1161,17 @@
     });
     const sel = $("view-select");
     if (sel && [...sel.options].some((o) => o.value === vid)) sel.value = vid;
+    setBrandEye(vid === "evalaware");
     drawChart();
-    renderTable();
-    if (state.activeTab === "matrix") renderMatrixAndCase();
-    else renderByModel();
+    // The tables are far down the page: fill them once the icons have stopped, so the glide stays smooth
+    clearTimeout(tablesLater);
+    tablesLater = setTimeout(() => {
+      renderTable();
+      if (state.activeTab === "matrix") renderMatrixAndCase();
+      else renderByModel();
+    }, GLIDE_MS + 60);
   }
+  let tablesLater = 0;
 
   function wireControls() {
     document.querySelectorAll("button[data-dview]").forEach((btn) => {
@@ -1236,31 +1276,33 @@
     });
   }
 
-  function initHeaderEyeBlink() {
+  // The big eye follows the setting: shut when models are not told, open when they are
+  let setBrandEye = () => {};
+  function initHeaderEye() {
     const img = $("brand-eye");
-    if (!img) return;
-    const fOpen = img.getAttribute("src");
-    const fHalf = fOpen.replace(".png", "_half.png");
-    const fClosed = fOpen.replace(".png", "_closed.png");
-    // Preload blink frames so hover blink has zero flicker
-    [fHalf, fClosed].forEach((src) => { const pre = new Image(); pre.src = src; });
-    let blinking = false;
-    function triggerBlink() {
-      if (blinking) return;
-      blinking = true;
-      img.src = fHalf;
-      setTimeout(() => { img.src = fClosed; }, 65);
-      setTimeout(() => { img.src = fHalf; }, 185);
-      setTimeout(() => { img.src = fOpen; blinking = false; }, 255);
-    }
-    const target = img.closest(".brand-lockup") || img;
-    target.addEventListener("mouseenter", triggerBlink);
-    img.addEventListener("click", triggerBlink);
+    const base = img.getAttribute("src").replace(/_closed(?=\.png)/, "");
+    const src = { open: base, half: base.replace(".png", "_half.png"), shut: base.replace(".png", "_closed.png") };
+    // Decode all three now, so a change never waits for the network
+    const keep = Object.values(src).map((u) => { const pre = new Image(); pre.src = u; pre.decode?.().catch(() => {}); return pre; });
+    img.dataset.frames = keep.length;
+    let rest = "shut", timers = [];
+    const play = (frames) => {
+      timers.forEach(clearTimeout);
+      timers = frames.map(([ms, f]) => setTimeout(() => { img.src = src[f]; }, ms));
+    };
+    setBrandEye = (open) => {
+      const next = open ? "open" : "shut";
+      if (next === rest) return;
+      rest = next;
+      play([[0, "half"], [90, rest]]);
+    };
+    const other = () => play([[0, "half"], [70, rest === "open" ? "shut" : "open"], [230, "half"], [300, rest]]);
+    (img.closest(".brand-lockup") || img).addEventListener("mouseenter", other);
   }
 
   async function init() {
     wireControls();
-    initHeaderEyeBlink();
+    initHeaderEye();
     try {
       const resp = await fetch("data/v14.json?v=v14v3f");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
@@ -1270,6 +1312,7 @@
       const initView = (urlView && state.rawData.views && state.rawData.views[urlView]) ? urlView : "realistic";
       if (state.rawData.views && state.rawData.views[initView]) {
         state.datasetView = initView;
+        setBrandEye(initView === "evalaware");
         const v0 = state.rawData.views[initView];
         state.data = { meta: v0.meta, logos: state.rawData.logos, models: v0.models, items: v0.items, traces: v0.traces };
         document.querySelectorAll("button[data-dview]").forEach((p) => {

@@ -183,37 +183,6 @@ pre {
   text-align: center;
   line-height: 1.48;
 }
-.book-footnote {
-  max-width: 620px;
-  margin: 0.35rem auto 0;
-  font-size: 0.8rem;
-  color: var(--muted);
-  text-align: center;
-}
-.book-footnote summary {
-  cursor: pointer;
-  color: var(--muted);
-  text-decoration: underline;
-  text-decoration-style: dotted;
-  text-underline-offset: 2px;
-}
-.book-footnote blockquote {
-  margin: 0.45rem 0 0;
-  padding: 0.55rem 0.85rem;
-  background: var(--panel);
-  border-left: 2px solid var(--grey);
-  text-align: left;
-  font-family: var(--font-serif);
-  font-size: 0.82rem;
-  line-height: 1.5;
-  color: var(--ink);
-}
-.book-footnote footer {
-  margin-top: 0.35rem;
-  font-family: var(--font-sans);
-  font-size: 0.76rem;
-  color: var(--muted);
-}
 .intro-section {
   max-width: 740px;
   margin: 1.45rem auto 0.6rem;
@@ -881,8 +850,7 @@ details > summary {
 details > summary::-webkit-details-marker {
   display: none;
 }
-details.sys-details > summary,
-details.book-footnote > summary {
+details.sys-details > summary {
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -895,13 +863,11 @@ details.book-footnote > summary {
   font-weight: 500;
   transition: border-color 0.12s ease, background 0.12s ease;
 }
-details.sys-details > summary:hover,
-details.book-footnote > summary:hover {
+details.sys-details > summary:hover {
   border-color: var(--ink);
   background: var(--panel);
 }
-details.sys-details > summary::before,
-details.book-footnote > summary::before {
+details.sys-details > summary::before {
   content: "›";
   display: inline-flex;
   align-items: center;
@@ -919,16 +885,12 @@ details.book-footnote > summary::before {
   background: var(--bg);
   transition: transform 0.14s ease, background 0.14s ease, color 0.14s ease;
 }
-details[open].sys-details > summary::before,
-details[open].book-footnote > summary::before {
+details[open].sys-details > summary::before {
   content: "›";
   transform: rotate(90deg);
   background: var(--ink);
   color: #ffffff;
   border-color: var(--ink);
-}
-details.book-footnote > summary {
-  text-decoration: none;
 }
 
 /* Matrix role icon, active row/cell selection, NaN cells, and Eval Awareness box */
