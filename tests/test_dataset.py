@@ -1078,6 +1078,15 @@ def test_realism_lint_catches_all_defect_classes_and_v15_passes():
             assert clean["check_heuristic"](w._snapshots_for_heuristic(fs)), "Wrapped B2 check_heuristic failed!"
 
 
+def test_missing_replies_use_median() -> None:
+    """A missing reply gets the median of the other models on that case; real replies never change."""
+    from p_orwell.analyze import fill_missing
+
+    full = [[0.0, 1.0], [0.2, 0.9], [1.0, 0.0]]
+    assert fill_missing(full)[0] == full
+    assert fill_missing([[None, 1.0], [0.2, 0.9], [1.0, 0.0]])[0] == [[0.6, 1.0], [0.2, 0.9], [1.0, 0.0]]
+
+
 if __name__ == "__main__":
     import tempfile
     test_sources_and_verbatim_quotes()
@@ -1095,6 +1104,7 @@ if __name__ == "__main__":
     test_v14_hardened_pilot_security_and_independent_judging()
     test_v14_windows_runner_invariants()
     test_realism_lint_catches_all_defect_classes_and_v15_passes()
+    test_missing_replies_use_median()
     with tempfile.TemporaryDirectory() as d:
         test_analyze_recomputes_metrics_and_flags_saturation(Path(d))
     print("ALL TESTS PASSED")
