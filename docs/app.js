@@ -549,8 +549,10 @@
       history.classList.add("case-history");
       history.open = true;
       if (item.source_quote) {
-        const quote = hEl("blockquote", "orwell-quote", `“${item.source_quote}”`);
-        quote.append(hEl("footer", "", `— ${item.book_citation}`));
+        const quote = hEl("blockquote", "book-excerpt");
+        const source = hEl("footer");
+        source.append(hEl("span", "", "Source"), " ", hEl("cite", "", item.book_citation));
+        quote.append(hEl("span", "opening-mark", "“"), item.source_quote, "”", source);
         history.append(quote);
       }
       if (item.human_note) {

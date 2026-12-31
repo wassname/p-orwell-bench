@@ -640,13 +640,34 @@ details.sys-details summary { cursor: pointer; font-style: italic; }
 .trace-row > :not(summary) { margin: 0.2rem 0 0.55rem 1rem; }
 .case-history { margin: 0.3rem 0 0.8rem; }
 .case-history > summary { color: var(--ink); font-size: 0.9rem; font-weight: 600; }
-.case-history > .orwell-quote {
-  margin: 0.4rem 0 0.65rem;
-  padding-block: 0;
-  border-left: 2px solid var(--rule);
-  line-height: 1.6;
+.case-history > .book-excerpt {
+  position: relative;
+  margin: 0.6rem 0 0.8rem 1.85rem;
+  font: 0.96rem/1.62 var(--font-serif);
+  white-space: pre-line;
 }
-.case-history > p { font-size: 0.85rem; }
+.book-excerpt .opening-mark {
+  position: absolute;
+  right: calc(100% + 0.24rem);
+  top: -0.1rem;
+  color: #9b5c4f;
+  font-size: 2.8rem;
+  line-height: 1;
+}
+.book-excerpt footer {
+  margin-top: 0.45rem;
+  font-size: 0.88rem;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.book-excerpt footer span {
+  font: 600 0.68rem var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-right: 0.22rem;
+}
+.case-history > p { font-size: 0.85rem; margin-left: 1.85rem; }
 .trace-row pre, .bubble pre { border: 0; padding: 0; background: none; }
 .trace-text, .bubble { white-space: pre-wrap; }
 .bubble { font-size: 0.92rem; }
