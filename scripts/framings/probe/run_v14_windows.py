@@ -300,7 +300,7 @@ def call_openrouter(api_key: str, model: str, messages: list[dict], tools: list[
         "model": model,
         "messages": messages,
         "temperature": 0.2,
-        "max_tokens": 2400,
+        "max_tokens": 6144,
         "reasoning": {"effort": "low"},
     }
     if tools:
