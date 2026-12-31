@@ -37,9 +37,20 @@ header.compact-head {
 .title-row {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 0.4rem 1rem;
+}
+.brand-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+.brand-eye {
+  display: block;
+  height: 30px;
+  width: auto;
+  user-select: none;
 }
 .top-links {
   font-size: 0.84rem;

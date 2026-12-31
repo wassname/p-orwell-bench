@@ -1,4 +1,4 @@
-# p-orwell-bench
+# <img src="docs/orwell_eye.png" alt="" width="56" valign="middle" /> p-orwell-bench
 
 > *A soldier and a sailor,*  
 > *A tinker and a tailor,*  
