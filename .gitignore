@@ -8,4 +8,5 @@ tests/tdd/
 uv.lock
 .pi/
 results/*/sessions/
+results/*/traces/
 results/*/traces_progress.jsonl

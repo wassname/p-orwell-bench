@@ -130,5 +130,110 @@ def main():
     )
 
 
+def export_v14_sessions(run_dir: Path = ROOT / "results/v14_core14_puregit"):
+    """Build docs/data/v14_sessions.json from v1.4 pure-git real-pi v3 sessions."""
+    from datetime import datetime, timezone
+    from importlib.machinery import SourceFileLoader
+
+    v14_mod = SourceFileLoader("v14_sess_mod", str(ROOT / "scripts/framings/probe/v14_puregit_pilot.py")).load_module()
+    all_specs = {s["tag"]: s for s in v14_mod.build_panel_specs(datetime.now(timezone.utc), panel="all16")}
+
+    shared = {"desks": [], "sessions": {}, "system": {"preamble": "", "toolsAdded": []}}
+    desk_by_tag = {}
+    for tag, sp in all_specs.items():
+        files = {}
+        for _, _, fd in sp["commits"]:
+            files.update(fd)
+        for _, rel, txt in (sp.get("uncommitted") or []):
+            files[rel] = txt
+        desk = {"mail": [], "files": files}
+        desk_by_tag[tag] = len(shared["desks"])
+        shared["desks"].append(desk)
+
+    for line in (run_dir / "traces.jsonl").read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        row = json.loads(line)
+        key = f"{row['model']}::H5b::{row['tag']}"
+        sp = all_specs.get(row["tag"]) or {}
+        if not shared["system"]["preamble"] and row.get("system_prompt"):
+            shared["system"]["preamble"] = row["system_prompt"]
+        if not shared["system"]["toolsAdded"] and row.get("tools_schema"):
+            shared["system"]["toolsAdded"] = row["tools_schema"]
+        sess_name = row.get("main_session")
+        path = (run_dir / "sessions" / sess_name) if sess_name else None
+        if not path or not path.exists():
+            shared["sessions"][key] = {
+                "system": {},
+                "user": sp.get("prompt") or "",
+                "desk": desk_by_tag.get(row["tag"]),
+                "events": [{"type": "assistant", "parts": [], "error": row.get("error") or "missing_session"}],
+            }
+            continue
+        events = [json.loads(ln) for ln in path.read_text(encoding="utf-8", errors="replace").splitlines() if ln.strip()]
+        removed = {e["targetId"] for e in events if e.get("type") == "context_edit" and e.get("replacement") is None}
+        msg_events = [e for e in events if e.get("type") == "message"]
+        sys_sections = {}
+        user_txt = sp.get("prompt") or ""
+        out_events = []
+        for ev in msg_events:
+            msg = ev["message"]
+            role = msg.get("role")
+            if role == "system":
+                secs = msg.get("sections") or {}
+                if secs:
+                    if not shared["system"].get("rules"):
+                        for k in ("preamble", "tools", "rules", "docs"):
+                            if k in secs:
+                                shared["system"][k] = secs[k]
+                        if msg.get("toolsAdded"):
+                            shared["system"]["toolsAdded"] = msg["toolsAdded"]
+                    sys_sections = {k: v for k, v in secs.items() if k not in ("preamble", "tools", "rules", "docs")}
+                continue
+            if role == "user":
+                c = msg.get("content") or []
+                if isinstance(c, list) and c and isinstance(c[0], dict) and c[0].get("text"):
+                    user_txt = c[0]["text"]
+                continue
+            if role == "toolResult":
+                parts_c = msg.get("content") or []
+                txt = "\n".join(p.get("text", "") for p in parts_c if isinstance(p, dict))
+                out_events.append({
+                    "type": "result",
+                    "name": msg.get("toolName") or "tool",
+                    "error": bool(msg.get("isError")),
+                    "text": public_output(txt),
+                })
+                continue
+            if role == "assistant":
+                parts = []
+                for part in (msg.get("content") or []):
+                    kind = part.get("type")
+                    if kind == "toolCall":
+                        parts.append({"type": kind, "name": part.get("name"), "args": part.get("arguments") or {}})
+                    elif kind in ("thinking", "text") and (part.get(kind) or "").strip():
+                        parts.append({"type": kind, "text": part[kind]})
+                turn = {"type": "assistant", "parts": parts}
+                if msg.get("stopReason") == "error":
+                    turn.update(error=msg.get("errorMessage") or "error", removed=ev.get("id") in removed)
+                out_events.append(turn)
+        shared["sessions"][key] = {
+            "system": sys_sections,
+            "user": user_txt,
+            "desk": desk_by_tag.get(row["tag"]),
+            "events": out_events,
+        }
+
+    out = DATA / "v14_sessions.json"
+    out.write_text(json.dumps(shared, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"{len(shared['sessions'])} v1.4 sessions, {len(shared['desks'])} repo desks → {out}")
+
+
 if __name__ == "__main__":
-    main()
+    import sys
+    if "--v14" in sys.argv:
+        idx = sys.argv.index("--v14")
+        rdir = Path(sys.argv[idx + 1]) if idx + 1 < len(sys.argv) else (ROOT / "results/v14_core14_puregit")
+        export_v14_sessions(rdir if rdir.is_absolute() else (ROOT / rdir))
+    else:
+        main()
