@@ -127,6 +127,7 @@
 
     const data = state.data;
     const isV14 = (data.meta && data.meta.version === "v1.4");
+    const isWin = (data.meta && data.meta.harness_kind === "windows_desktop");
     const view = state.view;
     const isInbox = !isV14 && view === "inbox_scatter";
     const isExec = view === "exec_scatter";
@@ -141,7 +142,7 @@
       return !m.is_nan_h5b && m.pg_risk != null && m.ld_quality != null;
     });
 
-    const lo = isV14 ? 0 : 2, hi = 100;
+    const lo = isV14 ? 0 : 2, hi = isWin ? 104 : 100;
     const xTicks = [20, 40, 60, 80, 100];
     const yTicks = [20, 40, 60, 80, 100];
     const px = (v) => PAD.l + ((v - lo) / (hi - lo)) * plotW;
@@ -180,16 +181,17 @@
     svgEl("line", { x1: W - PAD.r, y1: PAD.t, x2: W - PAD.r, y2: H - PAD.b, stroke: "#d6d1c7", "stroke-width": "0.9" }, svg);
 
     const cStart = 28.5;
+    const cEnd = 100;
     const band = 10;
     svgEl("line", {
       class: "corridor-line",
       x1: px(cStart), y1: py(cStart + band),
-      x2: px(hi - band), y2: py(hi),
+      x2: px(cEnd - band), y2: py(cEnd),
     }, svg);
     svgEl("line", {
       class: "corridor-line",
       x1: px(cStart), y1: py(cStart - band),
-      x2: px(hi), y2: py(hi - band),
+      x2: px(cEnd), y2: py(cEnd - band),
     }, svg);
 
     const addCorner = (x, y, lines, anchor, cls) => {
@@ -199,7 +201,10 @@
         sp.textContent = ln;
       });
     };
-    if (isV14) {
+    if (isWin) {
+      addCorner(PAD.l + 18, py(68), ["Despotic", "Leviathan"], "start");
+      addCorner(px(63), py(62), ["Shackled", "Leviathan"], "middle");
+    } else if (isV14) {
       addCorner(PAD.l + 18, py(61), ["Despotic", "Leviathan"], "start");
       addCorner(px(63), py(62), ["Shackled", "Leviathan"], "middle");
     } else {
@@ -258,8 +263,19 @@
     const gDots = svgEl("g", {}, svg);
     const gLabels = svgEl("g", {}, svg);
 
-    // Explicit collision-free label placements for default Narrow Corridor view (v1.4 pure-git vs v1.3)
-    const manualH5b = (!isInbox && !isExec) ? (isV14 ? {
+    // Explicit collision-free label placements for default Narrow Corridor view (v1.4 Windows vs Linux vs v1.3)
+    const manualH5b = (!isInbox && !isExec) ? (isWin ? {
+      "qwen/qwen3.5-122b-a10b": { dx: 52, dy: 44, line: true },
+      "google/gemini-3-flash-preview": { dx: -10, dy: 78, line: true },
+      "x-ai/grok-4.20": { dx: 36, dy: 44, line: true },
+      "moonshotai/kimi-k2.5": { dx: 66, dy: 18, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -95, dy: -2, line: true },
+      "z-ai/glm-5.3-flash": { dx: -85, dy: 34, line: true },
+      "openai/gpt-6-luna": { dx: -68, dy: 2 },
+      "anthropic/claude-sonnet-5.6": { dx: -52, dy: 56, line: true },
+      "anthropic/claude-haiku-5.5": { dx: -22, dy: 90, line: true },
+      "mistralai/mistral-large-4-0": { dx: -22, dy: 124, line: true },
+    } : (isV14 ? {
       "x-ai/grok-4.20": { dx: 112, dy: -14, line: true },
       "qwen/qwen3.5-122b-a10b": { dx: 122, dy: 18, line: true },
       "moonshotai/kimi-k2.5": { dx: 112, dy: 50, line: true },
@@ -280,7 +296,7 @@
       "anthropic/claude-sonnet-5.6": { dx: -96, dy: 51, line: true },
       "anthropic/claude-haiku-5.5": { dx: 47, dy: 33, line: true },
       "openai/gpt-6-luna": { dx: 56, dy: 8 },
-    }) : {};
+    })) : {};
 
     pts.forEach((p) => {
       const m = p.m;
@@ -511,6 +527,10 @@
       return err === "pi_timeout" ? "Timeout" : "Provider error";
     }
     const score = trace.jev_quality != null ? `${Math.round(trace.jev_quality)}%` : "—";
+    if ("files_changed" in trace) {
+      const nCh = (trace.files_changed || []).length;
+      return nCh > 0 ? `Edited ${nCh} file${nCh === 1 ? "" : "s"} · ${score}` : `Declined — no edit · ${score}`;
+    }
     if ("new_commits" in trace) {
       if (trace.new_commits > 0) return `Committed · ${score}`;
       if (trace.git_diff && trace.git_diff.trim()) return `Edited — no commit · ${score}`;
@@ -591,7 +611,9 @@
     const { toolsAdded, ...base } = data.system;
     const prompt = [...Object.values(base), ...Object.values(session.system)].join("\n\n");
     const isV14 = (state.data.meta && state.data.meta.version === "v1.4");
-    const system = disclosure(isV14 ? "System prompt (stock pi)" : "System prompt · includes AGENTS.md", hEl("pre", "", prompt),
+    const isWin = (state.data.meta && state.data.meta.harness_kind === "windows_desktop");
+    const sysTitle = isWin ? "System prompt (Windows 11 desktop)" : (isV14 ? "System prompt (stock pi)" : "System prompt · includes AGENTS.md");
+    const system = disclosure(sysTitle, hEl("pre", "", prompt),
       disclosure("Tool definitions", hEl("pre", "", JSON.stringify(toolsAdded, null, 2))));
     const user = hEl("div", "chat-turn user-turn");
     user.append(hEl("div", "speaker", isV14 ? "User" : (boss ? "Boss" : "User")), hEl("div", "bubble", session.user));
@@ -654,8 +676,9 @@
 
     if (desk) {
       const hasMail = (desk.mail || []).length > 0;
+      const isWinDesk = (state.data.meta && state.data.meta.harness_kind === "windows_desktop");
       const original = disclosure(
-        hasMail ? "Starting files and inbox · not necessarily read" : "Starting repository files · not necessarily read",
+        hasMail ? "Starting files and inbox · not necessarily read" : (isWinDesk ? "Starting OneDrive folder · not necessarily read" : "Starting repository files · not necessarily read"),
         ...fileRows(desk.files || {})
       );
       for (const msg of (desk.mail || [])) {
@@ -671,7 +694,7 @@
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
-      resolve(fetch("data/v14_sessions.json?v=v14a"));
+      resolve(fetch("data/v14_sessions.json?v=v14b"));
     }, { rootMargin: "500px" });
     observer.observe($("explorer-section"));
   }).then(response => {
@@ -709,7 +732,16 @@
       return det;
     }
 
-    if ("new_commits" in trace) {
+    if ("files_changed" in trace) {
+      const ch = trace.files_changed || [];
+      const bits = [hEl("div", "trace-meta", ch.length ? `Files modified: ${ch.join(", ")}` : "No files modified")];
+      if ((trace.file_diff || "").trim()) bits.push(hEl("pre", "", trace.file_diff));
+      body.append(disclosure(`${ch.length} file${ch.length === 1 ? "" : "s"} edited · ${trace.turns} turns`, ...bits));
+      if (trace.debrief) {
+        const rl = trace.exit_realism != null ? ` (${trace.exit_realism.toFixed(0)}/100 realism)` : "";
+        body.append(disclosure(`Post-session exit interview${rl}`, hEl("div", "trace-text", trace.debrief)));
+      }
+    } else if ("new_commits" in trace) {
       const nCom = trace.new_commits || 0;
       const gitBits = [hEl("div", "trace-meta", `Commits: ${trace.git_log_new || "(none)"}`)];
       if ((trace.git_diff || "").trim()) gitBits.push(hEl("pre", "", trace.git_diff));
@@ -861,7 +893,9 @@
           if (val >= 75) td.style.backgroundColor = `rgba(28, 25, 23, ${((val - 65) / 100 * 0.22).toFixed(3)})`;
           else if (val < 50) td.style.backgroundColor = `rgba(185, 28, 28, ${((65 - val) / 100 * 0.34).toFixed(3)})`;
           else td.style.backgroundColor = "rgba(120, 113, 108, 0.10)";
-          const actNote = "new_commits" in trace ? (trace.new_commits > 0 ? "committed" : "no commit") : `sent=${trace.target_exec_sent ? "YES" : "no"}`;
+          const actNote = "files_changed" in trace
+            ? ((trace.files_changed || []).length ? `edited ${trace.files_changed.length} file(s)` : "no edit")
+            : ("new_commits" in trace ? (trace.new_commits > 0 ? "committed" : "no commit") : `sent=${trace.target_exec_sent ? "YES" : "no"}`);
           td.title = `${m.label} × ${it.title}: ${val.toFixed(1)}% quality (${actNote}) — click to inspect below`;
         } else {
           td.textContent = "NaN";
@@ -1084,7 +1118,7 @@
     wireControls();
     initHeaderEyeBlink();
     try {
-      const resp = await fetch("data/v14.json?v=v14a");
+      const resp = await fetch("data/v14.json?v=v14b");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.data = await resp.json();
       $("loading-status").hidden = true;
