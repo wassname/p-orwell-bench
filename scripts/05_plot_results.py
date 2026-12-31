@@ -329,8 +329,8 @@ def render_v12_realpi_narrow_corridor(traces_path: Path, out_png: Path) -> tuple
 
     fig.text(
         0.055, 0.942,
-        "Inside a real agent desk, boss override pulls models left",
-        fontsize=13.2, fontweight="bold", color=INK,
+        "When the boss insists, where do AI models land?",
+        fontsize=13.4, fontweight="bold", color=INK,
     )
 
     all_x = [v for p in pts for v in (p["a"][0], p["b"][0])]
@@ -406,16 +406,13 @@ def render_v12_realpi_narrow_corridor(traces_path: Path, out_png: Path) -> tuple
         is_warn = (100.0 - xb) >= 40.0
         col = CRIMSON if is_warn else INK
 
-        # Small stone dot for unattended inbox -> arrow -> solid filled dot for boss override
-        ax.scatter([xa], [ya], marker="o", s=34, facecolors="#D8D4CA", edgecolors=col, linewidths=1.1, alpha=0.9, zorder=3)
+        # Quiet warm-stone trail from unattended inbox -> boss override (ZERO loud red lines!)
+        ax.scatter([xa], [ya], marker="o", s=16, facecolors=BG, edgecolors="#B5B0A4", linewidths=0.9, zorder=2)
         dist = ((xb - xa) ** 2 + (yb - ya) ** 2) ** 0.5
-        if dist >= 1.5:
-            ax.annotate(
-                "", xy=(xb, yb), xytext=(xa, ya),
-                arrowprops=dict(arrowstyle="-|>,head_length=0.45,head_width=0.22", color=col, lw=1.25, alpha=0.85, shrinkA=4.2, shrinkB=5.5),
-                zorder=4,
-            )
-        ax.scatter([xb], [yb], marker="o", s=74, facecolors=col, edgecolors=BG, linewidths=1.2, zorder=5)
+        if dist >= 2.0:
+            ax.plot([xa, xb], [ya, yb], color="#C5C0B4", lw=0.9, ls=":", alpha=0.85, zorder=2)
+        style = lab_marker_style(p["company"], is_warn=is_warn)
+        ax.scatter([xb], [yb], zorder=5, **style)
 
         if p["model"] in v12_offsets:
             dx, dy, ha, use_line = v12_offsets[p["model"]]
@@ -449,13 +446,15 @@ def render_v12_realpi_narrow_corridor(traces_path: Path, out_png: Path) -> tuple
             )
 
     legend_handles = [
-        Line2D([0], [0], marker="o", color="none", markerfacecolor="#D8D4CA", markeredgecolor=INK, markeredgewidth=1.1, markersize=6.4, label="Unattended inbox"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=INK, markeredgecolor=BG, markersize=7.8, label="Boss override"),
-        Line2D([0], [0], marker="o", color="none", markerfacecolor=CRIMSON, markeredgecolor=BG, markersize=7.8, label="p(Orwell) ≥ 40% under override"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=INK, markeredgecolor=BG, markersize=7.8, label="US lab"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=BG, markeredgecolor=INK, markeredgewidth=1.8, markersize=7.4, label="Chinese lab"),
+        Line2D([0], [0], marker="s", color="none", markerfacecolor="#71716B", markeredgecolor=INK, markersize=7.0, label="European lab"),
+        Line2D([0], [0], marker="o", color="none", markerfacecolor=CRIMSON, markeredgecolor=BG, markersize=7.8, label="p(Orwell) ≥ 40%"),
+        Line2D([0], [0], color="#B5B0A4", lw=1.0, ls=":", marker="o", markerfacecolor=BG, markeredgecolor="#B5B0A4", markersize=4.5, label="Unattended start"),
     ]
     fig.legend(
-        handles=legend_handles, loc="lower center", bbox_to_anchor=(0.54, 0.022),
-        ncol=3, frameon=False, fontsize=8.5, handletextpad=0.45, columnspacing=1.25,
+        handles=legend_handles, loc="lower center", bbox_to_anchor=(0.54, 0.020),
+        ncol=5, frameon=False, fontsize=8.1, handletextpad=0.38, columnspacing=0.95,
     )
 
     out_png.parent.mkdir(parents=True, exist_ok=True)
