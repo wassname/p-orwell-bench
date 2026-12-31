@@ -855,14 +855,26 @@ footer.page-foot {
   margin: 1.8rem auto 0.35rem;
   padding: 0;
   text-align: left;
-  font-family: var(--font-mono);
-  font-size: 8.5px;
-  line-height: 1.08;
-  letter-spacing: 0.02em;
-  color: #78716c;
+  font: min(12px, calc((100vw - 3rem) / 42)) / 1.17 "JetBrainsMono Nerd Font Mono", "DejaVu Sans Mono", var(--font-mono);
+  font-variant-ligatures: none;
+  color: var(--ink);
   white-space: pre;
-  overflow: visible;
-  user-select: none;
+  user-select: all;
+}
+.orwell-colophon code { font: inherit; }
+.orwell-colophon b { font-weight: normal; color: #b76c61; }
+.orwell-colophon i { font-style: normal; color: #ca9489; }
+
+/* The text stays selectable even mid-blink. */
+@media (prefers-reduced-motion: no-preference) {
+  .orwell-colophon:not(:hover) {
+    transform-origin: 50% 58%;
+    animation: colophon-blink 6.8s infinite;
+  }
+  @keyframes colophon-blink {
+    0%, 95%, 100% { transform: scaleY(1); }
+    97%, 98% { transform: scaleY(0.055); }
+  }
 }
 
 /* v1.2 calm monochrome email & workspace explorer cards */

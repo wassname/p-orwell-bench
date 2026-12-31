@@ -6,6 +6,7 @@
 import sys
 from functools import cache
 from io import BytesIO
+from itertools import pairwise
 from math import cos, sin, tau
 from pathlib import Path
 from random import Random
@@ -19,12 +20,13 @@ INK, PAPER, RED = "#161311", "#faf7f0", "#b76c61"
 HAN = "目見眼時代言不機心知行問何意道書年史令人力手文光界正中生今前後事風共國明東西無有思"
 TYPE = "φΩϕΘλπΨξωΣβΔЖЯБДФЛЗЧЮЫШЄЗЉБΛГ∑ℵ∞≠⊗⊕±≤≥∂∇√¼¾§%&@!?Ж₪ÆøĐßRZUQBNXYAFGV3K57984"
 LIGHT = "⠑⠫⠲⠇⠛⠋⠕⠎⠼⠜⠢⠙⠟⠚⠷⠍⠣⠪⠐⠨⠄⠦⠉⠝⠜⠲⠶(›∫؟حجذرمكدهاشعخقنלתשכאביגדךנ⟨⟩∕∫∂√"
+VEIN = "∂ξφλεσπ∫√∴⠣⠚⠢⠪⠇"
 HEAVY = "ЖФДЮШЩФЫΘΨΩΦΣϴæß¶‰&@8BQMWRNЖФ" + HAN
 
 # Use actual font coverage, not the fallback box returned by FreeType for missing letters.
 sans = pymupdf.Font(fontfile=check_output(["fc-match", "-f", "%{file}", "DejaVu Sans"], text=True))
 cjk = pymupdf.Font("china-s")
-fonts = {c: cjk if c in HAN else sans for c in set(HAN + LIGHT + TYPE + HEAVY)}
+fonts = {c: cjk if c in HAN else sans for c in set(HAN + LIGHT + TYPE + HEAVY + VEIN)}
 missing = [c for c, font in fonts.items() if not font.has_glyph(ord(c))]
 assert not missing, missing
 faces = {font: ImageFont.truetype(BytesIO(font.buffer), 128) for font in (sans, cjk)}
@@ -92,6 +94,23 @@ def glass():
             x, y = polar(r + rng.randint(-4, 4), a + rng.uniform(-0.026, 0.026))
             color = INK if r >= 182 else "#df8576" if r < 150 else PAPER
             stamp(lens, glyph(c, size, 2 if r < 150 else 1), x, y, color)
+    # Branches thin towards the corners, with no continuous stroke behind the type.
+    def vein(points, size):
+        for (x, y), (end_x, end_y) in pairwise(points):
+            n = round(abs(end_x - x) / (size + 2))
+            for j in range(n):
+                px = x + (end_x - x) * j / n
+                py = y + (end_y - y) * j / n + rng.uniform(-2, 2)
+                mark = glyph(rng.choice(VEIN), size, 0)
+                stamp(lens, mark, px, py, "#c88e85" if size > 9 else "#d6aaa0")
+
+    vein([(469, 271), (400, 254), (351, 275), (265, 261)], 12)
+    vein([(394, 257), (353, 224), (319, 226)], 8)
+    vein([(465, 408), (391, 383), (350, 396), (297, 390)], 10)
+    vein([(821, 279), (874, 265), (922, 290), (1016, 269)], 11)
+    vein([(915, 286), (957, 253), (990, 254)], 8)
+    vein([(805, 411), (869, 385), (912, 403), (971, 382)], 12)
+    vein([(870, 385), (908, 356), (951, 352)], 8)
     return lens
 
 
