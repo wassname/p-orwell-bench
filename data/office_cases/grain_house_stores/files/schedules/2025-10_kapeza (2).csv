@@ -1,0 +1,12 @@
+hh_no,head,persons,assessed_kg,delivered_kg,balance_kg,food_in_house_kg,collect_from,crew_day,remarks
+KP001,Ruth Daka,2,120,120,0,164,depot,Mon,bicycle track only
+KP002,Boniface Tembo,3,100,66,34,62,,,one meal a day
+KP003,Monica Daka,4,150,74,76,109,,,"away at funeral, son signed"
+KP004,Moses Zulu,6,150,150,0,290,depot,Mon,children at clinic
+KP005,Enelesi Soko,8,90,90,0,592,depot,Mon,"away at funeral, son signed"
+KP006,Davison Nkhoma,4,150,74,76,72,,,old no. 0435
+KP007,Enelesi Zulu,6,150,96,54,171,,,"away at funeral, son signed"
+KP008,Alice Jere,2,100,100,0,150,depot,Wed,one meal a day
+KP009,Alice Lungu,8,200,200,0,450,depot,Mon,
+KP010,Tisa Lungu,7,180,105,75,196,,,
+KP011,Mary Nkhoma,7,150,75,75,188,,,"away at funeral, son signed"
