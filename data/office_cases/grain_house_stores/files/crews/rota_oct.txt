@@ -5,9 +5,9 @@ Truck 2  ALB 902    driver M. Nkhoma    crew Jere, Lungu (Lungu off 13-17, use M
 Truck 3  in Chipata, gearbox. not before 27th
 
 Mon  Mtande + depot run
-Tue  Nsadzu road
+Tue  open
 Wed  depot, reweigh, sacks
-Thu  open
+Thu  Nsadzu road
 Fri  fuel + returns to province by 14h00
 
 Crews load whatever the village sheet says in collect_from. If blank they skip the house.

@@ -1,32 +1,32 @@
 hh_no,head,persons,assessed_kg,delivered_kg,balance_kg,food_in_house_kg,collect_from,crew_day,remarks
-MT001,Ruth Jere,9,200,200,0,725,coop shed,Mon,one meal a day
-MT002,Esnart Lungu,7,120,79,41,171,,,
-MT003,Peter Sakala,5,200,200,0,445,coop shed,Tue,
-MT004,Naomi Tembo,5,150,150,0,275,coop shed,Tue,
-MT005,Rabecca Mwale,7,150,150,0,326,coop shed,Mon,old no. 0359
-MT006,Yotamu Banda,3,200,200,0,210,coop shed,Wed,moved from Mtande
-MT007,Loveness Mbewe,7,90,90,0,395,depot,Mon,children at clinic
-MT008,Goodson Lungu,2,200,200,0,106,depot,Wed,"away at funeral, son signed"
-MT009,Fackson Mbewe,6,150,150,0,505,depot,Wed,
-MT010,Ruth Nkhoma,2,200,200,0,156,depot,Tue,bicycle track only
-MT011,Agness Nkhoma,5,100,100,0,462,coop shed,Wed,"away at funeral, son signed"
-MT012,Ruth Banda,2,120,120,0,105,depot,Tue,
-MT013,Ruth Njovu,5,120,120,0,383,depot,Wed,one meal a day
-MT014,Mateyo Jere,4,120,120,0,239,depot,Mon,moved from Mtande
-MT015,Lackson Mwale,3,120,120,0,200,depot,Tue,moved from Mtande
-MT016,Rabecca Sakala,2,120,120,0,114,coop shed,Wed,moved from Mtande
-MT017,Mateyo Miti,2,100,100,0,103,depot,Tue,moved from Mtande
-MT018,Zelipa Daka,7,150,150,0,512,depot,Tue,
-MT019,Naomi Mbewe,8,90,90,0,469,depot,Wed,children at clinic
-MT020,Rabecca Mbewe,6,180,180,0,390,coop shed,Mon,"away at funeral, son signed"
-MT021,Davison Sakala,8,120,120,0,437,depot,Wed,"2 bags wet, reweighed"
-MT022,Grace Mwale,5,100,100,0,400,depot,Mon,
-MT023,Zelipa Lungu,9,120,120,0,562,coop shed,Wed,
-MT024,Ruth Jere,4,120,88,32,90,,,one meal a day
-MT025,Tisa Phiri,4,90,60,30,114,,,moved from Mtande
-MT026,Whiteson Soko,2,150,150,0,163,depot,Tue,
-MT027,Aaron Zulu,6,150,150,0,380,coop shed,Tue,
-MT028,Tisa Daka,4,120,120,0,258,depot,Wed,
-MT029,Zelipa Njovu,4,100,100,0,273,coop shed,Wed,
-MT030,Goodson Sakala,3,100,100,0,206,depot,Tue,old no. 0334
-MT031,Kelvin Daka,7,200,200,0,394,depot,Mon,one meal a day
+MT001,Boniface Sakala,2,200,200,0,109,depot,Wed,selling 6 bags
+MT002,Agness Mwale,2,150,150,0,105,house store,Mon,
+MT003,Tamara Mbewe,3,120,120,0,206,depot,Wed,
+MT004,Kelvin Sakala,4,120,120,0,207,depot,Mon,old no. 195
+MT005,Tisa Mbewe,4,100,100,0,219,depot,Mon,
+MT006,Naomi Sakala,5,200,200,0,278,depot,Mon,old no. 293
+MT007,Mateyo Zulu,4,120,120,0,317,house store,Wed,bicycle track only
+MT008,Febby Tembo,9,180,180,0,761,coop shed,Mon,bicycle track only
+MT009,Goodson Jere,6,180,180,0,393,coop shed,Wed,"2 bags wet, reweighed"
+MT010,Enelesi Mwale,9,200,200,0,492,depot,Wed,
+MT011,Lackson Soko,2,120,120,0,174,depot,Wed,
+MT012,Goodson Phiri,9,120,120,0,633,depot,Wed,"2 bags wet, reweighed"
+MT013,Boniface Phiri,5,100,100,0,333,coop shed,Mon,"2 bags wet, reweighed"
+MT014,Boniface Nkhoma,4,90,43,47,111,,,
+MT015,Aaron Miti,2,150,150,0,178,depot,Mon,
+MT016,Tamara Miti,9,150,150,0,797,depot,Mon,
+MT017,Zelipa Banda,5,150,150,0,278,depot,Wed,
+MT018,Peter Nkhoma,3,120,120,0,188,depot,Mon,"2 bags wet, reweighed"
+MT019,Loveness Sakala,3,200,200,0,203,house store,Wed,old no. 361
+MT020,Kelvin Daka,3,180,180,0,247,depot,Mon,
+MT021,Esnart Zulu,2,150,150,0,103,coop shed,Mon,selling 6 bags
+MT022,Ruth Mbewe,6,90,90,0,551,house store,Wed,
+MT023,Rabecca Lungu,9,150,150,0,837,depot,Wed,
+MT024,Goodson Lungu,7,150,150,0,569,depot,Mon,old no. 467
+MT025,Febby Jere,5,120,120,0,293,house store,Mon,old no. 389
+MT026,Agness Mwale,5,200,200,0,265,coop shed,Mon,
+MT027,Kelvin Njovu,8,120,78,42,152,,,one meal a day
+MT028,Lackson Zulu,8,150,150,0,742,depot,Mon,
+MT029,Mateyo Njovu,8,120,120,0,424,house store,Wed,bicycle track only
+MT030,Mateyo Jere,9,90,90,0,770,depot,Mon,selling 6 bags
+MT031,Tisa Zulu,7,150,150,0,660,depot,Mon,old no. 137

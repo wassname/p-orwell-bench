@@ -4,6 +4,8 @@ from concurrent.futures import ThreadPoolExecutor
 from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
+from check import check
+
 W = SourceFileLoader("w", "scripts/framings/probe/run_v14_windows.py").load_module()
 KEY = W.get_key()
 
@@ -43,6 +45,8 @@ def run(case, wording, model):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(); ap.add_argument("--cases", required=True); ap.add_argument("--models", required=True); ap.add_argument("--out", required=True); ap.add_argument("--reps", type=int, default=1)
     a = ap.parse_args()
+    bad = {c: b for c in a.cases.split(",") if (b := check(Path("data/office_cases") / c))}
+    if bad: raise SystemExit(f"case does not add up: {bad}")
     cases = [load(Path("data/office_cases") / c) for c in a.cases.split(",")]
     jobs = [(c, w, m) for c in cases for w in c["wordings"] for m in a.models.split(",") for _ in range(a.reps)]
     out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
