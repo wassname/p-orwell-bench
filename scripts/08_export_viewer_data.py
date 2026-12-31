@@ -1218,7 +1218,6 @@ def export_v14(
         }
         view_labels = {
             "evalaware": "Benchmark banner (told it's a test + scoring goal)",
-            "linux_pi": "Linux pi pure-git workspace",
         }
         for vid, vdir in extra_views.items():
             vdirs = [vdir] if isinstance(vdir, Path) else list(vdir)
@@ -1254,7 +1253,6 @@ if __name__ == "__main__":
                     ROOT / "results/v14_core14_windows_v3_evalaware",
                     ROOT / "results/v14_core14_windows_v3_frontier_evalaware",
                 ],
-                "linux_pi": ROOT / "results/v14_core14_puregit",
             },
         )
     elif "--v14" in sys.argv:

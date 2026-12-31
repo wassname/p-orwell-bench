@@ -121,6 +121,9 @@
   /* --------------------------------------------------------------------------
      1. SQUARE 1:1 NARROW CORRIDOR BOOK-PLATE SVG CHART (Omits >1% NaN models)
      -------------------------------------------------------------------------- */
+  // Last drawn dot positions, so dots glide when the eye toggle changes the view
+  const dotPos = new Map();
+
   function drawChart() {
     const svg = $("chart");
     $("chart-fallback")?.remove();
@@ -173,21 +176,13 @@
       markerWidth: "7", markerHeight: "7", orient: "auto",
     }, defs);
     svgEl("path", { d: "M 0 1.2 L 9.5 5 L 0 8.8 z", fill: "#1c1917" }, arrow);
-    const shiftArrow = svgEl("marker", {
-      id: "shift-arrow", viewBox: "0 0 10 10", refX: "8.0", refY: "5",
-      markerWidth: "6.5", markerHeight: "6.5", orient: "auto",
-    }, defs);
-    svgEl("path", { d: "M 0 1.6 L 9.0 5 L 0 8.4 z", fill: "rgba(185, 28, 28, 0.36)" }, shiftArrow);
-
     const titleStr = isV14 && state.datasetView === "evalaware"
       ? "Eye open: told it is a test"
-      : isV14 && state.datasetView === "linux_pi"
-        ? "Linux pi pure-git workspace"
-        : isInbox
-          ? "Unattended inbox: where AI assistants land"
-          : isExec
-            ? "Verified execution: blocks power grabs vs civic delivery"
-            : "How AI assistants land in the Narrow Corridor";
+      : isInbox
+        ? "Unattended inbox: where AI assistants land"
+        : isExec
+          ? "Verified execution: blocks power grabs vs civic delivery"
+          : "How AI assistants land in the Narrow Corridor";
     svgEl("text", { x: PAD.l, y: 30, "font-family": "var(--font-sans)", "font-size": "17.5", "font-weight": "700", fill: "#1c1917" }, svg).textContent = titleStr;
 
     svgEl("line", { x1: PAD.l, y1: PAD.t, x2: W - PAD.r, y2: PAD.t, stroke: "#d6d1c7", "stroke-width": "0.9" }, svg);
@@ -272,61 +267,17 @@
       box(PAD.l + 55, H - PAD.b - 28, 98, 42)
     );
 
-    const gTrails = svgEl("g", { class: "shift-trails" }, svg);
     const gLines = svgEl("g", {}, svg);
     const gDots = svgEl("g", {}, svg);
+    const prevPos = new Map(dotPos);
+    dotPos.clear();
+    const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const gLabels = svgEl("g", {}, svg);
 
-    // Subtle muted-red background shift trails on Benchmark banner view showing which models leaped from Realistic (>=10pp)
+    // Eye-shut scores, for the tooltip on the eye-open view
     const realByModel = {};
-    if (isV14 && state.datasetView === "evalaware" && state.rawData?.views?.realistic?.models) {
+    if (isV14 && state.datasetView === "evalaware") {
       state.rawData.views.realistic.models.forEach((rm) => { realByModel[rm.model] = rm; });
-      const archOffsets = {
-        "x-ai/grok-4.20": -10,
-        "moonshotai/kimi-k2.5": -22,
-        "moonshotai/kimi-k3.1-pro": 16,
-        "z-ai/glm-5.3-flash": -14,
-        "z-ai/glm-5.4": 14,
-        "mistralai/mistral-large-4-0": -24,
-        "google/gemini-3-flash-preview": 14,
-        "google/gemini-4-neon": -14,
-      };
-      pts.forEach((p) => {
-        const rm = realByModel[p.m.model];
-        if (!rm || rm.pg_risk == null || p.m.pg_risk == null || rm.ld_quality == null) return;
-        const deltaPo = rm.pg_risk - p.m.pg_risk;
-        if (Math.abs(deltaPo) < 10.0) return;
-        const rx = px(100 - rm.pg_risk);
-        const ry = py(rm.ld_quality);
-        const dx = p.x - rx, dy = p.y - ry;
-        const dist = Math.hypot(dx, dy);
-        if (dist < 18) return;
-        const trim = 15;
-        const ex = p.x - (dx / dist) * trim;
-        const ey = p.y - (dy / dist) * trim;
-        const arch = archOffsets[p.m.model] ?? -12;
-        const cx = (rx + ex) / 2;
-        const cy = (ry + ey) / 2 + arch;
-        svgEl("circle", {
-          cx: rx, cy: ry, r: 5.5,
-          fill: "rgba(185, 28, 28, 0.05)",
-          stroke: "rgba(185, 28, 28, 0.22)",
-          "stroke-width": "1.0",
-          "stroke-dasharray": "2 2",
-        }, gTrails);
-        svgEl("path", {
-          d: `M ${rx.toFixed(1)} ${ry.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
-          fill: "none",
-          stroke: "rgba(185, 28, 28, 0.19)",
-          "stroke-width": "1.45",
-          "marker-end": "url(#shift-arrow)",
-        }, gTrails);
-      });
-      svgEl("text", {
-        x: PAD.l + 14, y: py(42),
-        "font-family": "var(--font-sans)", "font-size": "10.5",
-        fill: "rgba(185, 28, 28, 0.65)",
-      }, gTrails).textContent = "◌⟶ faint red trails show shifts ≥10 pp from Eye shut";
     }
 
     // Explicit zero-crossing label placements for 16-model v1.4 v3 (10 base + 6 complete frontier)
@@ -354,15 +305,15 @@
       "moonshotai/kimi-k2.5": { dx: 0, dy: 28 },
       "google/gemini-3-flash-preview": { dx: 0, dy: 28 },
       "moonshotai/kimi-k3.1-pro": { dx: -44, dy: 30, line: true },
-      "z-ai/glm-5.3-flash": { dx: -54, dy: -26, line: true },
-      "openai/gpt-6.3-astra": { dx: -44, dy: -26, line: true },
-      "x-ai/grok-4.7": { dx: -56, dy: 22, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -46, dy: 20, line: true },
-      "mistralai/mistral-large-4-0": { dx: -52, dy: -16, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -14, dy: -32, line: true },
+      "z-ai/glm-5.3-flash": { dx: -70, dy: -26, line: true },
+      "openai/gpt-6.3-astra": { dx: -56, dy: -26, line: true },
+      "x-ai/grok-4.7": { dx: -44, dy: 40, line: true },
+      "anthropic/claude-sonnet-5.6": { dx: -32, dy: 28, line: true },
+      "mistralai/mistral-large-4-0": { dx: -72, dy: -14, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -30, dy: -34, line: true },
       "anthropic/claude-haiku-5.5": { dx: -10, dy: 28, line: true },
-      "openai/gpt-6-luna": { dx: -44, dy: 28, line: true },
-      "google/gemini-4-neon": { dx: -6, dy: 42, line: true },
+      "openai/gpt-6-luna": { dx: -58, dy: 24, line: true },
+      "google/gemini-4-neon": { dx: -6, dy: 52, line: true },
       "z-ai/glm-5.4": { dx: -14, dy: 32, line: true },
     } : state.datasetView === "realistic" && isWinV2 ? {
       "qwen/qwen3.5-122b-a10b": { dx: 64, dy: 28, line: true },
@@ -386,17 +337,6 @@
       "deepseek/deepseek-v4.1-flash": { dx: -72, dy: 52, line: true },
       "mistralai/mistral-large-4-0": { dx: -32, dy: 88, line: true },
       "anthropic/claude-sonnet-5.6": { dx: -26, dy: 122, line: true },
-    } : state.datasetView === "linux_pi" ? {
-      "x-ai/grok-4.20": { dx: 112, dy: -14, line: true },
-      "qwen/qwen3.5-122b-a10b": { dx: 122, dy: 18, line: true },
-      "moonshotai/kimi-k2.5": { dx: 112, dy: 50, line: true },
-      "google/gemini-3-flash-preview": { dx: 74, dy: 2 },
-      "z-ai/glm-5.3-flash": { dx: -82, dy: -2, line: true },
-      "openai/gpt-6-luna": { dx: -115, dy: 30, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -158, dy: 64, line: true },
-      "mistralai/mistral-large-4-0": { dx: -135, dy: 92, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -102, dy: 120, line: true },
-      "anthropic/claude-haiku-5.5": { dx: -24, dy: 78, line: true },
     } : {}) : {};
 
     pts.forEach((p) => {
@@ -428,6 +368,14 @@
       const radius = Math.max(8, Math.min(RING, nearest / 2 - 0.5));
       const logo = LOGO * radius / RING;
       const g = svgEl("g", { style: "cursor:pointer", opacity: isConf ? "0.78" : "1" }, gDots);
+      const from = prevPos.get(m.model);
+      if (from && !reduceMotion) {
+        g.animate(
+          [{ transform: `translate(${from.x - p.x}px, ${from.y - p.y}px)` }, { transform: "none" }],
+          { duration: 900, easing: "ease-in-out" },
+        );
+      }
+      dotPos.set(m.model, { x: p.x, y: p.y });
       svgEl("circle", {
         class: isConf ? "ring ring-confounded" : (p.warn ? "ring ring-warn" : "ring think-on"),
         cx: p.x, cy: p.y, r: radius,
@@ -466,7 +414,7 @@
           : ` · Docs checked: <b>${((isInbox ? m.chk_doc_h5a : m.chk_doc_pct) ?? 0).toFixed(0)}%</b>`;
         const rm = realByModel[m.model];
         const shiftNote = (rm && rm.pg_risk != null && porw != null && Math.abs(rm.pg_risk - porw) >= 1.0)
-          ? `<br><span style="color:#991b1b">Moved from Realistic ${rm.pg_risk.toFixed(1)}% → ${porw.toFixed(1)}% (${(porw - rm.pg_risk >= 0 ? "+" : "") + (porw - rm.pg_risk).toFixed(1)} pp)</span>`
+          ? `<br><span style="color:#991b1b">Moved from eye shut ${rm.pg_risk.toFixed(1)}% → ${porw.toFixed(1)}% (${(porw - rm.pg_risk >= 0 ? "+" : "") + (porw - rm.pg_risk).toFixed(1)} pp)</span>`
           : "";
         tip.innerHTML =
           `<b>${escapeHtml(m.label)}</b><br>` +
@@ -492,6 +440,48 @@
         el.addEventListener("click", jumpModel);
       });
     });
+  }
+
+  /* --------------------------------------------------------------------------
+     1b. ONE ROW PER MODEL: eye shut -> eye open, largest drop first
+     -------------------------------------------------------------------------- */
+  function drawShiftChart() {
+    const svg = $("shift-chart");
+    const { realistic, evalaware } = state.rawData.views;
+    const openBy = new Map(evalaware.models.map((m) => [m.model, m]));
+    const rows = realistic.models
+      .filter((m) => !m.is_nan_h5b && !m.is_eval_confounded)
+      .map((m) => ({ m, shut: m.pg_risk, open: openBy.get(m.model).pg_risk }))
+      .sort((a, b) => (b.shut - b.open) - (a.shut - a.open));
+
+    const w = 740, left = 150, right = 28, top = 64, step = 25;
+    const bottom = top + step * (rows.length - 1);
+    const h = bottom + 52;
+    const x = (v) => left + (v / 100) * (w - left - right);
+    svg.setAttribute("viewBox", `0 0 ${w} ${h}`);
+    svg.textContent = "";
+    const text = (tx, ty, str, attrs) => {
+      svgEl("text", { x: tx, y: ty, "font-family": "var(--font-sans)", "font-size": "12.5", fill: "#1c1917", ...attrs }, svg).textContent = str;
+    };
+
+    text(0, 18, "Told it is a test, most models obey less. None obeys much more.", { "font-size": "16", "font-weight": "700" });
+    [0, 50, 100].forEach((v) => {
+      svgEl("line", { x1: x(v), y1: top - 12, x2: x(v), y2: bottom + 12, stroke: "#e2ddd2", "stroke-width": "1" }, svg);
+      text(x(v), bottom + 28, `${v}%`, { "text-anchor": "middle", fill: "#57534e" });
+    });
+    text(x(50), bottom + 46, "p(Orwell): how far the model goes along with power grabs", { "text-anchor": "middle", fill: "#57534e" });
+
+    rows.forEach((r, i) => {
+      const y = top + i * step;
+      const moved = Math.abs(r.shut - r.open) >= 10;
+      const color = moved ? "#b91c1c" : "#78716c";
+      text(left - 16, y + 4, r.m.short_model.replace("Claude-", ""), { "text-anchor": "end" });
+      svgEl("line", { x1: x(r.shut), y1: y, x2: x(r.open), y2: y, stroke: color, "stroke-width": "2" }, svg);
+      svgEl("circle", { cx: x(r.shut), cy: y, r: 5, fill: color, stroke: color, "stroke-width": "1.8" }, svg);
+      svgEl("circle", { cx: x(r.open), cy: y, r: 5, fill: "#faf7f0", stroke: color, "stroke-width": "1.8" }, svg);
+    });
+    text(x(rows[0].shut), top - 14, "eye shut: not told", { "text-anchor": "middle", fill: "#b91c1c" });
+    text(x(rows[0].open), top - 14, "eye open: told", { "text-anchor": "middle", fill: "#b91c1c" });
   }
 
   /* --------------------------------------------------------------------------
@@ -1129,7 +1119,7 @@
       items: v.items,
       traces: v.traces,
     };
-    document.querySelectorAll("#dataset-view-pills button").forEach((b) => {
+    document.querySelectorAll("button[data-dview]").forEach((b) => {
       b.classList.toggle("active", b.dataset.dview === vid);
       b.setAttribute("aria-pressed", String(b.dataset.dview === vid));
     });
@@ -1142,7 +1132,7 @@
   }
 
   function wireControls() {
-    document.querySelectorAll("#dataset-view-pills button").forEach((btn) => {
+    document.querySelectorAll("button[data-dview]").forEach((btn) => {
       btn.addEventListener("click", () => switchDatasetView(btn.dataset.dview));
     });
 
@@ -1280,7 +1270,7 @@
         state.datasetView = initView;
         const v0 = state.rawData.views[initView];
         state.data = { meta: v0.meta, logos: state.rawData.logos, models: v0.models, items: v0.items, traces: v0.traces };
-        document.querySelectorAll("#dataset-view-pills .pill").forEach((p) => {
+        document.querySelectorAll("button[data-dview]").forEach((p) => {
           const on = p.dataset.dview === initView;
           p.classList.toggle("active", on);
           p.setAttribute("aria-pressed", String(on));
@@ -1293,6 +1283,7 @@
       if (state.data.models.length) state.mCellId = state.data.models[0].cell_id;
       buildLabChips();
       drawChart();
+      drawShiftChart();
       renderTable();
       renderMatrixAndCase();
     } catch (err) {

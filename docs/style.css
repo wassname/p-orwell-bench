@@ -160,6 +160,16 @@ pre {
   margin: 0.45rem 0;
 }
 
+/* Centered open/closed eye toggle directly above the Narrow Corridor plot */
+.eye-toggle-bar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.55rem auto 0.25rem;
+}
+
 /* Square 1:1 Narrow Corridor book-plate SVG chart */
 .chart-wrap {
   position: relative;
@@ -215,6 +225,12 @@ pre {
 .intro-section p {
   font-family: var(--font-serif);
   margin: 0 0 0.78rem;
+}
+svg#shift-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 1.2rem 0 1.1rem;
 }
 .orwell-quote {
   margin: 0.9rem 0 0.2rem;
