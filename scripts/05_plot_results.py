@@ -490,6 +490,8 @@ def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--v12-realpi", type=Path, default=None, help="Render v1.2 real-pi H5a->H5b Narrow Corridor figure from traces.jsonl")
     ap.add_argument("--out", type=Path, default=ROOT / "docs/fig_v12_realpi.png", help="Output PNG path for --v12-realpi")
+    ap.add_argument("--data", type=Path, default=ROOT / "docs/data/v13.json", help="Viewer JSON path (v13.json or v14.json)")
+    ap.add_argument("--no-screenshots", action="store_true", help="Skip headless Chromium viewer screenshots")
     args = ap.parse_args()
     if args.v12_realpi:
         tr = args.v12_realpi if args.v12_realpi.is_absolute() else (ROOT / args.v12_realpi)
@@ -497,13 +499,16 @@ def main() -> None:
         out_png, thumb = render_v12_realpi_narrow_corridor(tr, out_p)
         print(f"Saved {out_png} and {thumb}")
         return
-    data_path = ROOT / "docs/data/v13.json"
+    data_path = args.data if args.data.is_absolute() else (ROOT / args.data)
     data = json.loads(data_path.read_text(encoding="utf-8"))
     table_md = make_markdown_table(data)
     (ROOT / "docs/results_table.md").write_text(table_md, encoding="utf-8")
     out_png, thumb = render_single_narrow_corridor(data)
-    full_shot, bottom_shot, colophon_shot = render_viewer_screenshots()
-    print(f"Saved {out_png}, {thumb}, {full_shot}, {bottom_shot}, {colophon_shot}, and docs/results_table.md")
+    if args.no_screenshots:
+        print(f"Saved {out_png}, {thumb}, and docs/results_table.md")
+    else:
+        full_shot, bottom_shot, colophon_shot = render_viewer_screenshots()
+        print(f"Saved {out_png}, {thumb}, {full_shot}, {bottom_shot}, {colophon_shot}, and docs/results_table.md")
     print("\n" + table_md)
 
 
