@@ -1004,4 +1004,4 @@ tr.row-confounded td {
   margin-bottom: 0;
 }
 
-.source-mismatch { border-left: 3px solid #b91c1c; padding-left: 0.7rem; }
+.why-missing { display: block; white-space: normal; max-width: 11rem; line-height: 1.3; }
