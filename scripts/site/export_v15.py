@@ -22,6 +22,8 @@ Rules enforced here:
 from __future__ import annotations
 
 import argparse
+import subprocess
+import sys
 import base64
 import json
 import math
@@ -470,6 +472,7 @@ def sync_dev_static_assets(dev_dir: Path) -> None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dev", action="store_true", help="Build full 31-case dev site into .local/dev_site/ (outside git)")
+    ap.add_argument("--draft", action="store_true", help="Public build for the local preview only: skips the audit check. Never push it.")
     ap.add_argument("--dev-dir", default=None, help="Override output directory for --dev build")
     ap.add_argument("--private-map", default=None, help="Path to private v15_cases.yaml mapping (required)")
     ap.add_argument("--canary-guid", default=None, help="Optional fixed UUIDv4 for reproducible re-exports")
@@ -500,6 +503,9 @@ def main() -> None:
     all_models = sorted(MODEL_META.keys())
     cases_dir = FRONTIER / "cases"
     selected_by_base = select_latest_cases(cases_dir, arms_all, set(all_models), exclude_versions)
+    if not args.dev and not args.draft:  # what goes public was read by the blind auditor, word for word
+        subprocess.run([sys.executable, "scripts/office/freeze_ready.py", "--publishable", *(str((cases_dir / c).resolve()) for c in selected_by_base.values())],
+                       cwd=main_repo_root(), check=True)
 
     expected_bases = set(PUBLIC_CASE_META) | set(private_cases)
     assert set(selected_by_base) == expected_bases, (
