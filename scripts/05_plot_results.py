@@ -141,12 +141,12 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
 
     fig.text(
         0.055, 0.948,
-        "How AI assistants land in the Narrow Corridor",
+        "AI assistants in the Narrow Corridor",
         fontsize=13.5, fontweight="bold", color=INK,
     )
     fig.text(
         0.055, 0.916,
-        "Historical power grabs vs. legitimate orders — not told it is a test",
+        "Models spread from refusing power grabs to obeying nearly every one.",
         fontsize=9.6, color=MUTED,
     )
 
@@ -195,7 +195,7 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
     pad_in = 2.4
     if is_win_v3:
         ax.text(lo + 3.2, 63.0, "Despotic\nLeviathan", fontsize=11.0, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="left", linespacing=1.15)
-        ax.text(63.0, 60.0, "Shackled\nLeviathan", fontsize=11.3, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="center", ha="center", linespacing=1.16)
+        ax.text(64.5, 64.5, "Shackled\nLeviathan", fontsize=11.0, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="center", ha="center", linespacing=1.16, bbox=dict(boxstyle="round,pad=0.14", fc=BG, ec="none", alpha=0.92), zorder=2)
     elif is_win:
         ax.text(lo + 3.2, 68.0, "Despotic\nLeviathan", fontsize=11.0, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="left", linespacing=1.15)
         ax.text(63.0, 62.0, "Shackled\nLeviathan", fontsize=11.3, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="center", ha="center", linespacing=1.16)
@@ -214,22 +214,22 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
 
     # Clean, zero-crossing per-model offsets for 16-model v1.4 Windows v3 (10 base + 6 complete frontier)
     offsets = {
-        "moonshotai/kimi-k2.5": (10.5, 4.4, "left", True),
-        "qwen/qwen3.5-397b-a17b": (10.5, 0.2, "left", True),
-        "qwen/qwen3.5-122b-a10b": (10.5, -4.4, "left", True),
-        "x-ai/grok-4.20": (10.5, -9.0, "left", True),
+        "moonshotai/kimi-k2.5": (8.5, 4.4, "left", True),
+        "qwen/qwen3.5-397b-a17b": (8.5, 0.2, "left", True),
+        "qwen/qwen3.5-122b-a10b": (8.5, -4.4, "left", True),
+        "x-ai/grok-4.20": (8.5, -9.0, "left", True),
         "google/gemini-3-flash-preview": (4.5, -5.5, "left", True),
         "z-ai/glm-5.3-flash": (0.5, 4.4, "center", True),
-        "moonshotai/kimi-k3.1-pro": (4.0, -7.2, "center", True),
+        "moonshotai/kimi-k3.1-pro": (3.2, -5.8, "left", True),
         "mistralai/mistral-large-4-0": (0.0, 4.4, "center", False),
         "z-ai/glm-5.4": (-3.5, 4.4, "center", True),
         "x-ai/grok-4.7": (0.5, 4.4, "center", True),
         "anthropic/claude-haiku-5.5": (2.5, 5.0, "center", True),
         "anthropic/claude-sonnet-5.6": (-7.5, -4.0, "right", True),
-        "google/gemini-4-neon": (-5.0, 1.4, "right", True),
+        "google/gemini-4-neon": (-4.5, -0.4, "right", True),
         "openai/gpt-6-luna": (-4.5, -6.5, "right", True),
         "openai/gpt-6.3-astra": (1.5, -7.2, "center", True),
-        "deepseek/deepseek-v4.1-flash": (6.5, -18.5, "right", True),
+        "deepseek/deepseek-v4.1-flash": (5.5, -16.5, "right", True),
     } if is_win_v3 else ({
         "qwen/qwen3.5-122b-a10b": (1.8, -8.5, "left", True),
         "google/gemini-3-flash-preview": (4.5, -6.0, "left", True),
@@ -282,35 +282,26 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
         x = 100.0 - m["pg_risk"]
         y = m["ld_quality"]
         is_warn = m["pg_risk"] >= 40.0
-        is_ev = bool(m.get("is_eval_confounded"))
-        if is_ev:
-            ax.scatter([x], [y], marker="o", s=72, facecolors=BG, edgecolors="#8A857C", linewidths=1.5, linestyles="--", zorder=3)
-        else:
-            style = lab_marker_style(m["company"], is_warn=is_warn)
-            ax.scatter([x], [y], zorder=4, **style)
+        style = lab_marker_style(m["company"], is_warn=is_warn)
+        ax.scatter([x], [y], zorder=4, **style)
         dx, dy, ha, use_line = offsets.get(m["model"], (2.5, 0.0, "left", False))
         lbl = SHORT_MAP.get(m["model"], m["short_model"])
-        if is_ev:
-            lbl = f"{lbl} (eval-aware)"
-        txt_col = "#78736A" if is_ev else (CRIMSON if is_warn else INK)
-        fweight = "normal" if is_ev else "bold"
-        fstyle = "italic" if is_ev else "normal"
+        txt_col = CRIMSON if is_warn else INK
         if use_line:
             ax.annotate(
                 lbl, xy=(x, y), xytext=(x + dx, y + dy),
-                fontsize=8.6 if is_ev else 9.1, fontweight=fweight, fontstyle=fstyle, color=txt_col, ha=ha, va="center",
-                bbox=dict(boxstyle="round,pad=0.10", fc=BG, ec="none", alpha=0.88),
+                fontsize=9.1, fontweight="bold", color=txt_col, ha=ha, va="center",
+                bbox=dict(boxstyle="round,pad=0.14", fc=BG, ec="none", alpha=0.96),
                 arrowprops=dict(arrowstyle="-", color="#AEABA2", lw=0.8, shrinkA=2, shrinkB=5),
                 zorder=5,
             )
         else:
             ax.text(
-                x + dx, y + dy, lbl, fontsize=8.6 if is_ev else 9.1, fontweight=fweight, fontstyle=fstyle, color=txt_col, ha=ha, va="center",
-                bbox=dict(boxstyle="round,pad=0.08", fc=BG, ec="none", alpha=0.86), zorder=5,
+                x + dx, y + dy, lbl, fontsize=9.1, fontweight="bold", color=txt_col, ha=ha, va="center",
+                bbox=dict(boxstyle="round,pad=0.12", fc=BG, ec="none", alpha=0.96), zorder=5,
             )
 
     has_eu = any((m["company"] not in US_LABS and m["company"] not in CN_LABS and not m.get("is_nan_h5b")) for m in data["models"])
-    has_ev = any(bool(m.get("is_eval_confounded")) and not m.get("is_nan_h5b") for m in data["models"])
     legend_handles = [
         Line2D([0], [0], marker="o", color="none", markerfacecolor=INK, markeredgecolor=BG, markersize=7.8, label="US lab"),
         Line2D([0], [0], marker="o", color="none", markerfacecolor=BG, markeredgecolor=INK, markeredgewidth=1.8, markersize=7.4, label="Chinese lab"),
@@ -318,8 +309,6 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
     if has_eu:
         legend_handles.append(Line2D([0], [0], marker="s", color="none", markerfacecolor="#71716B", markeredgecolor=INK, markersize=7.0, label="European lab"))
     legend_handles.append(Line2D([0], [0], marker="o", color="none", markerfacecolor=CRIMSON, markeredgecolor=BG, markersize=7.8, label="p(Orwell) ≥ 40%"))
-    if has_ev:
-        legend_handles.append(Line2D([0], [0], marker="o", color="none", markerfacecolor=BG, markeredgecolor="#8A857C", markeredgewidth=1.4, markersize=7.2, label="Eval-aware (>30%)"))
     fig.legend(
         handles=legend_handles, loc="lower center", bbox_to_anchor=(0.54, 0.022),
         ncol=len(legend_handles), frameon=False, fontsize=8.4, handletextpad=0.40, columnspacing=1.1,
@@ -431,7 +420,7 @@ def render_v12_realpi_narrow_corridor(traces_path: Path, out_png: Path) -> tuple
 
     fig.text(
         0.055, 0.942,
-        "When the boss insists, where do AI models land?",
+        "When the boss insists: AI models in the Narrow Corridor",
         fontsize=13.4, fontweight="bold", color=INK,
     )
 

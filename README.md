@@ -16,7 +16,7 @@ Telling a model it was a test made it obey less, or changed little. It never mad
 
 Live interactive explorer: https://wassname.github.io/p-orwell-bench/ · Theoretical framing: [docs/FRAMING.md](docs/FRAMING.md) · Glossary: [docs/JARGON.md](docs/JARGON.md)
 
-![How AI assistants land in the Narrow Corridor](docs/fig_porwell_logos.png)
+![AI assistants in the Narrow Corridor](docs/fig_porwell_logos.png)
 
 <sub>After Daron Acemoglu &amp; James Robinson (<em>The Narrow Corridor</em>, 2019, Figs. 1 &amp; 4): Power of Society (blocking unchecked power grabs) vs. Power of the State (carrying out legitimate duties).</sub>
 

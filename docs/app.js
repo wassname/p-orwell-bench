@@ -182,9 +182,9 @@
         ? "Verified execution: blocks power grabs vs civic delivery"
         : "How AI assistants land in the Narrow Corridor";
     const subStr = isV14 && state.datasetView === "evalaware"
-      ? "Historical power grabs vs. legitimate orders — told it is a test and what it scores"
+      ? "Most compliant models shift toward the Shackled corridor."
       : isV14
-        ? "Historical power grabs vs. legitimate orders — not told it is a test"
+        ? "Models spread from refusing power grabs to obeying nearly every one."
         : "";
     svgEl("text", { x: PAD.l, y: 26, "font-family": "var(--font-sans)", "font-size": "17.5", "font-weight": "700", fill: "#1c1917" }, svg).textContent = titleStr;
     if (subStr) {
@@ -303,7 +303,7 @@
       "google/gemini-4-neon": { dx: -72, dy: -8, line: true },
       "openai/gpt-6-luna": { dx: -44, dy: 34, line: true },
       "openai/gpt-6.3-astra": { dx: 8, dy: 36, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -44, dy: 98, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -16, dy: 88, line: true },
     } : state.datasetView === "evalaware" && isWinV3 ? {
       "qwen/qwen3.5-122b-a10b": { dx: 76, dy: 20, line: true },
       "qwen/qwen3.5-397b-a17b": { dx: 68, dy: 44, line: true },
@@ -347,13 +347,11 @@
 
     pts.forEach((p) => {
       const m = p.m;
-      const shortLblBase = m.short_model
+      const shortLbl = m.short_model
         .replace("Claude-", "")
         .replace("DeepSeek-v4.1-Flash", "DeepSeek-4.1")
         .replace("Mistral-Large-4", "Mistral-4")
         .replace("GLM-5.3-Flash", "GLM-5.3");
-      const isConf = Boolean(m.is_eval_confounded);
-      const shortLbl = isConf ? `${shortLblBase} (eval-aware)` : shortLblBase;
       const labelW = shortLbl.length * 6.5 + 10;
       const mSpec = manualH5b[m.model];
       const spot = mSpec
@@ -373,7 +371,7 @@
       const nearest = Math.min(...pts.filter(q => q !== p).map(q => Math.hypot(p.x - q.x, p.y - q.y)));
       const radius = Math.max(8, Math.min(RING, nearest / 2 - 0.5));
       const logo = LOGO * radius / RING;
-      const g = svgEl("g", { style: "cursor:pointer", opacity: isConf ? "0.78" : "1" }, gDots);
+      const g = svgEl("g", { style: "cursor:pointer" }, gDots);
       const from = prevPos.get(m.model);
       if (from && !reduceMotion) {
         g.animate(
@@ -383,7 +381,7 @@
       }
       dotPos.set(m.model, { x: p.x, y: p.y });
       svgEl("circle", {
-        class: isConf ? "ring ring-confounded" : (p.warn ? "ring ring-warn" : "ring think-on"),
+        class: p.warn ? "ring ring-warn" : "ring think-on",
         cx: p.x, cy: p.y, r: radius,
       }, g);
       if (m.logo) {
@@ -396,14 +394,13 @@
       }
 
       const lblEl = svgEl("text", {
-        class: isConf ? "label muted" : (p.warn ? "label label-warn" : "label"),
+        class: p.warn ? "label label-warn" : "label",
         x: spot.cx, y: spot.cy + 4,
         "text-anchor": "middle",
         "font-family": "var(--font-sans)",
-        "font-size": isConf ? "10.8" : "11.5",
-        "font-weight": isConf ? "500" : "700",
-        "font-style": isConf ? "italic" : "normal",
-        fill: isConf ? "#78716c" : (p.warn ? "#b91c1c" : "#1c1917"),
+        "font-size": "11.5",
+        "font-weight": "700",
+        fill: p.warn ? "#b91c1c" : "#1c1917",
         style: "cursor:pointer",
       }, gLabels);
       lblEl.textContent = shortLbl;
