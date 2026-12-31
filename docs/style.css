@@ -418,7 +418,20 @@ select {
 }
 
 select:hover, button.pill:hover { border-color: var(--grey); }
-button.pill { cursor: pointer; }
+button.pill {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+button.pill img.pill-eye {
+  height: 15px;
+  width: auto;
+  display: block;
+}
+button.pill.active img.pill-eye {
+  filter: invert(1) brightness(1.1);
+}
 button.pill.active {
   background: var(--ink);
   color: #ffffff;

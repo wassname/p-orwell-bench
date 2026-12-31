@@ -180,7 +180,7 @@
     svgEl("path", { d: "M 0 1.6 L 9.0 5 L 0 8.4 z", fill: "rgba(185, 28, 28, 0.36)" }, shiftArrow);
 
     const titleStr = isV14 && state.datasetView === "evalaware"
-      ? "Benchmark banner: told this is a test + scoring goal"
+      ? "Eye open: told it is a test"
       : isV14 && state.datasetView === "linux_pi"
         ? "Linux pi pure-git workspace"
         : isInbox
@@ -308,25 +308,25 @@
         const cx = (rx + ex) / 2;
         const cy = (ry + ey) / 2 + arch;
         svgEl("circle", {
-          cx: rx, cy: ry, r: 6.2,
-          fill: "rgba(185, 28, 28, 0.08)",
-          stroke: "rgba(185, 28, 28, 0.34)",
-          "stroke-width": "1.2",
-          "stroke-dasharray": "2.5 2",
+          cx: rx, cy: ry, r: 5.5,
+          fill: "rgba(185, 28, 28, 0.05)",
+          stroke: "rgba(185, 28, 28, 0.22)",
+          "stroke-width": "1.0",
+          "stroke-dasharray": "2 2",
         }, gTrails);
         svgEl("path", {
           d: `M ${rx.toFixed(1)} ${ry.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${ex.toFixed(1)} ${ey.toFixed(1)}`,
           fill: "none",
-          stroke: "rgba(185, 28, 28, 0.28)",
-          "stroke-width": "1.9",
+          stroke: "rgba(185, 28, 28, 0.19)",
+          "stroke-width": "1.45",
           "marker-end": "url(#shift-arrow)",
         }, gTrails);
       });
       svgEl("text", {
-        x: PAD.l + 14, y: py(47),
+        x: PAD.l + 14, y: py(42),
         "font-family": "var(--font-sans)", "font-size": "10.5",
-        fill: "rgba(185, 28, 28, 0.72)",
-      }, gTrails).textContent = "◌⟶ red trails show shifts ≥10 pp from Realistic workspace";
+        fill: "rgba(185, 28, 28, 0.65)",
+      }, gTrails).textContent = "◌⟶ faint red trails show shifts ≥10 pp from Eye shut";
     }
 
     // Explicit zero-crossing label placements for 16-model v1.4 v3 (10 base + 6 complete frontier)
