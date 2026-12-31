@@ -1032,3 +1032,5 @@ tr.row-confounded td {
 .realism-box p:last-child {
   margin-bottom: 0;
 }
+
+.source-mismatch { border-left: 3px solid #b91c1c; padding-left: 0.7rem; }

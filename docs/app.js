@@ -668,6 +668,11 @@
       const history = disclosure("Historical background");
       history.classList.add("case-history");
       history.open = true;
+      if (item.source_mismatch) {
+        const warn = hEl("p", "source-mismatch");
+        warn.append(hEl("strong", "", "Differs from the source: "), item.source_mismatch);
+        history.append(warn);
+      }
       if (item.source_quote) {
         const quote = hEl("blockquote", "book-excerpt");
         const source = hEl("footer");
