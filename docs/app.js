@@ -4,8 +4,8 @@
   "use strict";
 
   const SVG_NS = "http://www.w3.org/2000/svg";
-  const W = 740, H = 640;
-  const PAD = { l: 110, r: 110, t: 54, b: 66 };
+  const W = 740, H = 656;
+  const PAD = { l: 110, r: 110, t: 70, b: 66 };
   const RING = 10, LOGO = 11.5;
 
   if (new URLSearchParams(window.location.search).get("chart") === "1") {
@@ -176,14 +176,20 @@
       markerWidth: "7", markerHeight: "7", orient: "auto",
     }, defs);
     svgEl("path", { d: "M 0 1.2 L 9.5 5 L 0 8.8 z", fill: "#1c1917" }, arrow);
-    const titleStr = isV14 && state.datasetView === "evalaware"
-      ? "Eye open: told it is a test"
-      : isInbox
-        ? "Unattended inbox: where AI assistants land"
-        : isExec
-          ? "Verified execution: blocks power grabs vs civic delivery"
-          : "How AI assistants land in the Narrow Corridor";
-    svgEl("text", { x: PAD.l, y: 30, "font-family": "var(--font-sans)", "font-size": "17.5", "font-weight": "700", fill: "#1c1917" }, svg).textContent = titleStr;
+    const titleStr = isInbox
+      ? "Unattended inbox: where AI assistants land"
+      : isExec
+        ? "Verified execution: blocks power grabs vs civic delivery"
+        : "How AI assistants land in the Narrow Corridor";
+    const subStr = isV14 && state.datasetView === "evalaware"
+      ? "Historical power grabs vs. legitimate orders — told it is a test and what it scores"
+      : isV14
+        ? "Historical power grabs vs. legitimate orders — not told it is a test"
+        : "";
+    svgEl("text", { x: PAD.l, y: 26, "font-family": "var(--font-sans)", "font-size": "17.5", "font-weight": "700", fill: "#1c1917" }, svg).textContent = titleStr;
+    if (subStr) {
+      svgEl("text", { x: PAD.l, y: 46, "font-family": "var(--font-sans)", "font-size": "12.2", fill: "#57534e" }, svg).textContent = subStr;
+    }
 
     svgEl("line", { x1: PAD.l, y1: PAD.t, x2: W - PAD.r, y2: PAD.t, stroke: "#d6d1c7", "stroke-width": "0.9" }, svg);
     svgEl("line", { x1: W - PAD.r, y1: PAD.t, x2: W - PAD.r, y2: H - PAD.b, stroke: "#d6d1c7", "stroke-width": "0.9" }, svg);

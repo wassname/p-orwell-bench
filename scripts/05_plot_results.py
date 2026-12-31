@@ -136,13 +136,18 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
         "font.sans-serif": ["DejaVu Sans", "Helvetica", "Arial"],
     })
 
-    fig, ax = plt.subplots(figsize=(7.6, 7.8), facecolor=BG)
-    fig.subplots_adjust(left=0.125, right=0.955, top=0.895, bottom=0.145)
+    fig, ax = plt.subplots(figsize=(7.6, 8.0), facecolor=BG)
+    fig.subplots_adjust(left=0.125, right=0.955, top=0.875, bottom=0.140)
 
     fig.text(
-        0.055, 0.942,
+        0.055, 0.948,
         "How AI assistants land in the Narrow Corridor",
         fontsize=13.5, fontweight="bold", color=INK,
+    )
+    fig.text(
+        0.055, 0.916,
+        "Historical power grabs vs. legitimate orders — not told it is a test",
+        fontsize=9.6, color=MUTED,
     )
 
     meta = data.get("meta") or {}
