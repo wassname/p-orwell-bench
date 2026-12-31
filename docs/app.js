@@ -864,6 +864,16 @@
     return archives.get(path);
   }
 
+  // Fetch while scrolling, but don't expand the default transcript under the reader's finger.
+  let lastScroll = -Infinity;
+  window.addEventListener("scroll", () => { lastScroll = performance.now(); }, { passive: true });
+
+  async function scrollSettled() {
+    while (performance.now() - lastScroll < 100) {
+      await new Promise(resolve => setTimeout(resolve, 100));
+    }
+  }
+
   function buildResponseDetails(model, item, trace, mode, openDefault) {
     const det = hEl("details", "resp-item");
     det.open = openDefault;
@@ -888,7 +898,8 @@
         await nearExplorer;
         if (!det.isConnected || !det.open) return;
         const data = await fetchCase(path);
-        if (!det.isConnected) return;
+        if (openDefault) await scrollSettled();
+        if (!det.isConnected || !det.open) return;
         renderSession(conversation, data, key, model, item, boss);
         appendDetails(body, data.traces[key], model, item);
       } catch (error) {
@@ -1181,9 +1192,30 @@
     else renderByModel();
   }
 
+  // Let the browser measure one offscreen block per idle period, then skip it again.
+  let layoutVersion = 0;
+  async function prepareScroll() {
+    if (!window.requestIdleCallback) return;
+    const version = ++layoutVersion;
+    const stopAt = performance.now() + 2000;
+    const blocks = document.querySelectorAll("#table-section .table-wrap, .matrix-wrap, .response-list");
+    for (const block of blocks) {
+      if (block.closest("[hidden]")) continue;
+      let deadline;
+      do {
+        deadline = await new Promise(resolve => requestIdleCallback(resolve));
+        if (window.scrollY || version !== layoutVersion || performance.now() > stopAt) return;
+      } while (deadline.timeRemaining() < 20);
+      block.style.contentVisibility = "visible";
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      block.style.contentVisibility = "";
+    }
+  }
+
   function switchDatasetView(vid) {
     const views = state.rawData?.views;
     if (!views || !views[vid]) return;
+    layoutVersion++;
     state.datasetView = vid;
     state.data = views[vid];
     document.querySelectorAll("button[data-dview]").forEach((b) => {
@@ -1198,7 +1230,10 @@
     clearTimeout(tablesLater);
     tablesLater = setTimeout(() => {
       renderTable();
-      requestAnimationFrame(renderExplorer);
+      requestAnimationFrame(() => {
+        renderExplorer();
+        prepareScroll();
+      });
     }, GLIDE_MS + 60);
   }
   let tablesLater = 0;
@@ -1363,6 +1398,7 @@
       for (const name of Object.keys(views)) Object.assign(views[name], matrix[name]);
       $("matrix-status").hidden = true;
       renderExplorer();
+      prepareScroll();
     } catch (err) {
       const status = state.data ? $("matrix-status") : $("loading-status");
       status.hidden = false;
