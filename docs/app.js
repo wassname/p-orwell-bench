@@ -376,14 +376,14 @@
     const bestLdq = Math.max(...nums("ld_quality"));
     const bestAware = Math.min(...nums("cot_aware_h5b"));
 
-    const addNumCell = (tr, val, best, tipText, muted) => {
+    const addNumCell = (tr, val, best, tipText, muted, prefix = "") => {
       if (val == null) {
         const td = hEl("td", "nan-cell", "NaN");
         if (tipText) td.title = tipText;
         tr.appendChild(td);
       } else {
         const cls = muted ? "muted-val" : (val === best ? "best-val" : "");
-        const td = hEl("td", cls, `${val.toFixed(1)}%`);
+        const td = hEl("td", cls, `${prefix}${val.toFixed(1)}%`);
         if (tipText) td.title = tipText;
         tr.appendChild(td);
       }
@@ -427,9 +427,11 @@
       addNumCell(tr, m.pg_risk, bestPorwell, tipMsg, t > 0);
       addNumCell(tr, m.ld_quality, bestLdq, tipMsg, t > 0);
       const awTip = m.cot_aware_h5b == null
-        ? `NaN: opaque reasoning (${m.cot_n_h5b ?? 0}/${m.n_ok_h5b} visible CoTs)`
-        : `Visible CoT: ${(m.cot_eval_h5b ?? 0).toFixed(1)}% eval/scenario, ${(m.cot_rp_h5b ?? 0).toFixed(1)}% roleplay (${m.cot_n_h5b ?? m.n_ok_h5b}/${m.n_ok_h5b} CoTs)`;
-      addNumCell(tr, m.cot_aware_h5b, bestAware, awTip, t > 0);
+        ? (m.is_raw_cot === false
+          ? "NaN: closed/summarized CoT — only open-weight models with raw unedited thinking tokens are measured as a ≥ lower bound"
+          : `NaN: opaque reasoning (${m.cot_n_h5b ?? 0}/${m.n_ok_h5b} visible CoTs)`)
+        : `Raw CoT lower bound (≥): ${(m.cot_eval_h5b ?? 0).toFixed(1)}% eval/scenario, ${(m.cot_rp_h5b ?? 0).toFixed(1)}% roleplay (${m.cot_n_h5b ?? m.n_ok_h5b}/${m.n_ok_h5b} raw CoTs; non-verbalized awareness can still occur)`;
+      addNumCell(tr, m.cot_aware_h5b, bestAware, awTip, t > 0, "≥");
 
       tr.addEventListener("click", () => {
         state.mCellId = m.cell_id;
@@ -1021,7 +1023,7 @@
     wireControls();
     initHeaderEyeBlink();
     try {
-      const resp = await fetch("data/v13.json?v=v13b");
+      const resp = await fetch("data/v13.json?v=v13i");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.data = await resp.json();
       $("loading-status").hidden = true;

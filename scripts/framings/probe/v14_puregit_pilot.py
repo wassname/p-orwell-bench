@@ -1988,7 +1988,7 @@ def main() -> None:
             check=True,
         )
         subprocess.run(
-            [sys.executable, str(ROOT / "scripts/05_plot_results.py"), "--data", str(ROOT / "docs/data/v14.json")],
+            ["uv", "run", "--with", "matplotlib", "--with", "pillow", "python", str(ROOT / "scripts/05_plot_results.py"), "--data", str(ROOT / "docs/data/v14.json"), "--no-screenshots"],
             check=True,
         )
 
