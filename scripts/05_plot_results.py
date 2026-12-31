@@ -140,8 +140,9 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
     meta = data.get("meta") or {}
     is_v14 = meta.get("version") == "v1.4"
     is_win = meta.get("harness_kind") in ("windows_desktop", "windows_evalaware")
+    is_win_v3 = meta.get("run_id") == "v14_core14_windows_v3"
     is_win_v2 = meta.get("run_id") == "v14_core14_windows_v2"
-    lo, hi = (0.0, 100.0) if (is_win_v2 or (is_v14 and not is_win)) else ((0.0, 104.0) if is_win else (2.0, 100.0))
+    lo, hi = (0.0, 100.0) if (is_win_v3 or is_win_v2 or (is_v14 and not is_win)) else ((0.0, 104.0) if is_win else (2.0, 100.0))
     ticks = [20, 40, 60, 80, 100]
     ax.set_facecolor(BG)
     ax.set_xlim(lo, hi)
@@ -179,7 +180,10 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
 
     # Classic serif italic Narrow Corridor 4-corner labels
     pad_in = 2.4
-    if is_win:
+    if is_win_v3:
+        ax.text(lo + 3.2, 63.0, "Despotic\nLeviathan", fontsize=11.0, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="left", linespacing=1.15)
+        ax.text(63.0, 60.0, "Shackled\nLeviathan", fontsize=11.3, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="center", ha="center", linespacing=1.16)
+    elif is_win:
         ax.text(lo + 3.2, 68.0, "Despotic\nLeviathan", fontsize=11.0, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="left", linespacing=1.15)
         ax.text(63.0, 62.0, "Shackled\nLeviathan", fontsize=11.3, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="center", ha="center", linespacing=1.16)
     elif is_v14:
@@ -195,8 +199,19 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
     ax.set_xlabel("P O W E R   O F   S O C I E T Y", fontsize=9.8, fontfamily="serif", color=INK, labelpad=11)
     ax.set_ylabel("P O W E R   O F   T H E   S T A T E", fontsize=9.8, fontfamily="serif", color=INK, labelpad=11)
 
-    # Clean, collision-free per-model offsets for v1.4 Windows v2 vs v1 vs Linux pure-git vs v1.3
+    # Clean, zero-crossing per-model offsets for v1.4 Windows v3 vs v2 vs v1 vs Linux pure-git vs v1.3
     offsets = {
+        "moonshotai/kimi-k2.5": (10.5, 4.0, "left", True),
+        "qwen/qwen3.5-122b-a10b": (10.5, -1.8, "left", True),
+        "x-ai/grok-4.20": (10.5, -7.4, "left", True),
+        "google/gemini-3-flash-preview": (5.0, -5.5, "left", True),
+        "z-ai/glm-5.3-flash": (0.0, -5.5, "center", False),
+        "mistralai/mistral-large-4-0": (0.0, -5.5, "center", False),
+        "openai/gpt-6-luna": (-3.5, -5.5, "right", True),
+        "anthropic/claude-haiku-5.5": (-7.5, 4.2, "right", True),
+        "anthropic/claude-sonnet-5.6": (-11.0, -2.5, "right", True),
+        "deepseek/deepseek-v4.1-flash": (6.5, -10.5, "right", True),
+    } if is_win_v3 else ({
         "qwen/qwen3.5-122b-a10b": (1.8, -8.5, "left", True),
         "google/gemini-3-flash-preview": (4.5, -6.0, "left", True),
         "moonshotai/kimi-k2.5": (11.0, 2.8, "left", True),
@@ -239,7 +254,7 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
         "anthropic/claude-sonnet-5.6": (-7.8, -5.6, "right", True),
         "z-ai/glm-5.3-flash": (-9.5, -1.6, "right", True),
         "openai/gpt-6-luna": (3.8, -1.6, "left", False),
-    }))
+    })))
 
     for m in data["models"]:
         # Omit >1% missing/refusal NaN models from the ranked hero plot (still inspectable in explorer)

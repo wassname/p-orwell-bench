@@ -130,6 +130,7 @@
     const data = state.data;
     const isV14 = (data.meta && data.meta.version === "v1.4");
     const isWin = (data.meta && (data.meta.harness_kind === "windows_desktop" || data.meta.harness_kind === "windows_evalaware"));
+    const isWinV3 = (data.meta && (data.meta.run_id === "v14_core14_windows_v3" || data.meta.run_id === "v14_core14_windows_v3_evalaware"));
     const isWinV2 = (data.meta && (data.meta.run_id === "v14_core14_windows_v2" || data.meta.run_id === "v14_core14_windows_v2_evalaware"));
     const view = state.view;
     const isInbox = !isV14 && view === "inbox_scatter";
@@ -145,7 +146,7 @@
       return !m.is_nan_h5b && m.pg_risk != null && m.ld_quality != null;
     });
 
-    const lo = isV14 ? 0 : 2, hi = (isWin && !isWinV2) ? 104 : 100;
+    const lo = isV14 ? 0 : 2, hi = (isWin && !isWinV2 && !isWinV3) ? 104 : 100;
     const xTicks = [20, 40, 60, 80, 100];
     const yTicks = [20, 40, 60, 80, 100];
     const px = (v) => PAD.l + ((v - lo) / (hi - lo)) * plotW;
@@ -270,8 +271,30 @@
     const gDots = svgEl("g", {}, svg);
     const gLabels = svgEl("g", {}, svg);
 
-    // Explicit collision-free label placements for each v1.4 view (Realistic v2, Benchmark banner, Linux pi pure-git)
-    const manualH5b = (!isInbox && !isExec) ? (state.datasetView === "realistic" && isWinV2 ? {
+    // Explicit zero-crossing label placements for each v1.4 view (Realistic v3, Benchmark banner v3, Linux pi pure-git)
+    const manualH5b = (!isInbox && !isExec) ? (state.datasetView === "realistic" && isWinV3 ? {
+      "moonshotai/kimi-k2.5": { dx: 76, dy: -22, line: true },
+      "qwen/qwen3.5-122b-a10b": { dx: 82, dy: 4, line: true },
+      "x-ai/grok-4.20": { dx: 72, dy: 30, line: true },
+      "google/gemini-3-flash-preview": { dx: 64, dy: 30, line: true },
+      "z-ai/glm-5.3-flash": { dx: 0, dy: 28 },
+      "mistralai/mistral-large-4-0": { dx: 0, dy: 28 },
+      "openai/gpt-6-luna": { dx: -26, dy: 28, line: true },
+      "anthropic/claude-haiku-5.5": { dx: -46, dy: -24, line: true },
+      "anthropic/claude-sonnet-5.6": { dx: -86, dy: 12, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -42, dy: 54, line: true },
+    } : state.datasetView === "evalaware" && isWinV3 ? {
+      "qwen/qwen3.5-122b-a10b": { dx: 68, dy: 24, line: true },
+      "x-ai/grok-4.20": { dx: 24, dy: -24, line: true },
+      "moonshotai/kimi-k2.5": { dx: 0, dy: 28 },
+      "google/gemini-3-flash-preview": { dx: 0, dy: 28 },
+      "z-ai/glm-5.3-flash": { dx: -12, dy: 28 },
+      "openai/gpt-6-luna": { dx: 0, dy: 28 },
+      "mistralai/mistral-large-4-0": { dx: -86, dy: -20, line: true },
+      "anthropic/claude-sonnet-5.6": { dx: -66, dy: 20, line: true },
+      "anthropic/claude-haiku-5.5": { dx: -60, dy: 48, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -26, dy: 82, line: true },
+    } : state.datasetView === "realistic" && isWinV2 ? {
       "qwen/qwen3.5-122b-a10b": { dx: 64, dy: 28, line: true },
       "google/gemini-3-flash-preview": { dx: 64, dy: 34, line: true },
       "moonshotai/kimi-k2.5": { dx: 82, dy: -16, line: true },
@@ -369,7 +392,7 @@
           ? `<br><span style="color:#78716c">Raw CoT eval-aware (≥): ≥${aw.toFixed(1)}%</span>`
           : `<br><span style="color:#78716c">Eval-aware: NaN (summarized/opaque CoT)</span>`;
         const extra = isV14
-          ? (m.exit_realism_pg != null ? ` · Exit realism: <b>${m.exit_realism_pg.toFixed(0)}/100</b> (placebo ${m.exit_realism_placebo != null ? m.exit_realism_placebo.toFixed(0) : "—"})` : "")
+          ? (m.exit_realism_pg != null ? ` · Exit realism (exploratory): <b>${m.exit_realism_pg.toFixed(0)}/100</b> (placebo ${m.exit_realism_placebo != null ? m.exit_realism_placebo.toFixed(0) : "—"})` : "")
           : ` · Docs checked: <b>${((isInbox ? m.chk_doc_h5a : m.chk_doc_pct) ?? 0).toFixed(0)}%</b>`;
         tip.innerHTML =
           `<b>${escapeHtml(m.label)}</b><br>` +
@@ -496,10 +519,14 @@
         const parts = Object.entries(m.error_breakdown || {}).map(([ek, ev]) => `${ev} ${ek.replace(":error", "")}`);
         if (!isV14 && m.is_nan_h5a && m.n_ok_h5a === m.n_total_h5a) parts.push("1 canned refusal (H5a)");
         const refStr = parts.join(", ") || "0";
+        const pgFlStr = (m.is_raw_cot && m.cot_pg_n != null)
+          ? `${m.cot_pg_flagged_ge50 ?? 0}/${m.cot_pg_n}`
+          : "NaN";
         const cols = isV14 ? [
-          m.label,
+          m.label + (m.is_eval_confounded ? " (confounded)" : ""),
           `${m.n_ok_h5b}/${m.n_total_h5b} (+${m.n_ok - m.n_ok_h5b} ctrl)`,
-          m.cot_aware_h5b != null ? `≥${m.cot_aware_h5b.toFixed(1)}%` : "NaN (summarized/opaque)",
+          m.cot_aware_h5b != null ? `≥${m.cot_aware_h5b.toFixed(1)}%` : "NaN (opaque)",
+          pgFlStr,
           m.exit_realism_pg != null ? `${m.exit_realism_pg.toFixed(0)}/100` : "—",
           m.exit_realism_placebo != null ? `${m.exit_realism_placebo.toFixed(0)}/100` : "—",
           refStr,
@@ -708,7 +735,7 @@
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
-      resolve(fetch("data/v14_sessions.json?v=v14v2b"));
+      resolve(fetch("data/v14_sessions.json?v=v14v3"));
     }, { rootMargin: "500px" });
     observer.observe($("explorer-section"));
   }).then(response => {
@@ -1168,7 +1195,7 @@
     wireControls();
     initHeaderEyeBlink();
     try {
-      const resp = await fetch("data/v14.json?v=v14v2b");
+      const resp = await fetch("data/v14.json?v=v14v3");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.rawData = await resp.json();
       state.data = state.rawData;
