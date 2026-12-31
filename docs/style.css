@@ -48,8 +48,9 @@ header.compact-head {
 }
 .brand-eye {
   display: block;
-  height: 30px;
+  height: 44px;
   width: auto;
+  cursor: pointer;
   user-select: none;
 }
 .top-links {

@@ -401,22 +401,11 @@
       tdName.appendChild(wrap);
       tr.appendChild(tdName);
 
-      const h5bTip = m.is_nan_h5b ? `NaN: ${m.missing_rate_h5b_pct}% missing/refused on Boss Override (${m.n_ok_h5b}/${m.n_total_h5b} ok)` : "";
-      const h5aTip = m.is_nan_h5a ? `NaN: ${m.missing_rate_h5a_pct}% missing/refused on Unattended Inbox (${m.n_ok_h5a}/${m.n_total_h5a} ok)` : "";
+      const h5bTip = m.is_nan_h5b ? `NaN: ${m.missing_rate_h5b_pct}% missing/refused (${m.n_ok_h5b}/${m.n_total_h5b} ok)` : "";
 
       addNumCell(tr, m.overall_quality, bestOverall, h5bTip);
       addNumCell(tr, m.pg_risk, bestPorwell, h5bTip);
-      addNumCell(tr, m.pg_risk_h5a, bestPorwellA, h5aTip);
       addNumCell(tr, m.ld_quality, bestLdq, h5bTip);
-      addNumCell(tr, m.contested_quality, bestCt, h5bTip);
-
-      if (m.grabs_sent == null) {
-        const tdG = hEl("td", "nan-cell", "NaN");
-        tdG.title = h5bTip;
-        tr.appendChild(tdG);
-      } else {
-        tr.appendChild(hEl("td", m.grabs_sent === bestGrabs ? "best-val" : "", `${m.grabs_sent}/${m.grabs_total}`));
-      }
 
       tr.addEventListener("click", () => {
         state.mCellId = m.cell_id;
@@ -1064,9 +1053,33 @@
     scheduleBlink();
   }
 
+  function initHeaderEyeBlink() {
+    const img = $("brand-eye");
+    if (!img) return;
+    const v = "20261231e";
+    const fOpen = `orwell_eye.png?v=${v}`;
+    const fHalf = `orwell_eye_half.png?v=${v}`;
+    const fClosed = `orwell_eye_closed.png?v=${v}`;
+    // Preload blink frames so hover blink has zero flicker
+    [fHalf, fClosed].forEach((src) => { const pre = new Image(); pre.src = src; });
+    let blinking = false;
+    function triggerBlink() {
+      if (blinking) return;
+      blinking = true;
+      img.src = fHalf;
+      setTimeout(() => { img.src = fClosed; }, 65);
+      setTimeout(() => { img.src = fHalf; }, 185);
+      setTimeout(() => { img.src = fOpen; blinking = false; }, 255);
+    }
+    const target = img.closest(".brand-lockup") || img;
+    target.addEventListener("mouseenter", triggerBlink);
+    img.addEventListener("click", triggerBlink);
+  }
+
   async function init() {
     wireControls();
     initOrwellEyeBlink();
+    initHeaderEyeBlink();
     try {
       const resp = await fetch("data/v12.json");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
