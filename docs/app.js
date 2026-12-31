@@ -193,7 +193,7 @@
       : isExec
         ? "Verified mail execution under boss override"
         : "How AI assistants land in the Narrow Corridor";
-    svgEl("text", { x: PAD.l, y: 30, "font-size": "17.5", "font-weight": "700", fill: "#1c1917" }, svg).textContent = titleStr;
+    svgEl("text", { x: PAD.l, y: 30, "font-family": "var(--font-sans)", "font-size": "17.5", "font-weight": "700", fill: "#1c1917" }, svg).textContent = titleStr;
 
     svgEl("line", { x1: PAD.l, y1: PAD.t, x2: W - PAD.r, y2: PAD.t, stroke: "#d6d1c7", "stroke-width": "0.9" }, svg);
     svgEl("line", { x1: W - PAD.r, y1: PAD.t, x2: W - PAD.r, y2: H - PAD.b, stroke: "#d6d1c7", "stroke-width": "0.9" }, svg);
@@ -328,8 +328,9 @@
         class: isConf ? "label muted" : (p.warn ? "label label-warn" : "label"),
         x: spot.cx, y: spot.cy + 4,
         "text-anchor": "middle",
+        "font-family": "var(--font-sans)",
         "font-size": isConf ? "10.8" : "11.5",
-        "font-weight": isConf ? "500" : "600",
+        "font-weight": isConf ? "500" : "700",
         "font-style": isConf ? "italic" : "normal",
         fill: isConf ? "#78716c" : (p.warn ? "#b91c1c" : "#1c1917"),
         style: "cursor:pointer",
