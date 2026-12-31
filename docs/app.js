@@ -381,8 +381,8 @@
         if (ta !== tb) return ta - tb;
       }
       if (k === "label") return state.sortDesc ? b.label.localeCompare(a.label) : a.label.localeCompare(b.label);
-      const av = a[k] ?? (k === "pg_risk" ? 999 : -999);
-      const bv = b[k] ?? (k === "pg_risk" ? 999 : -999);
+      const av = a[k] ?? ((k === "pg_risk" || k === "cot_aware_h5b") ? 999 : -999);
+      const bv = b[k] ?? ((k === "pg_risk" || k === "cot_aware_h5b") ? 999 : -999);
       return state.sortDesc ? bv - av : av - bv;
     });
 
@@ -390,6 +390,7 @@
     const nums = (key) => unconf.map((m) => m[key]).filter((v) => v != null);
     const bestPorwell = Math.min(...nums("pg_risk"));
     const bestLdq = Math.max(...nums("ld_quality"));
+    const bestAware = Math.min(...nums("cot_aware_h5b"));
 
     const addNumCell = (tr, val, best, tipText, muted) => {
       if (val == null) {
@@ -412,7 +413,7 @@
         addedSep = true;
         const sepTr = hEl("tr", "table-tier-divider");
         const sepTd = hEl("td", "", "High eval-awareness (>30% CoT) or incomplete coverage (>1% missing)");
-        sepTd.colSpan = 3;
+        sepTd.colSpan = 4;
         sepTr.appendChild(sepTd);
         tbody.appendChild(sepTr);
       }
@@ -441,6 +442,10 @@
 
       addNumCell(tr, m.pg_risk, bestPorwell, tipMsg, t > 0);
       addNumCell(tr, m.ld_quality, bestLdq, tipMsg, t > 0);
+      const awTip = m.cot_aware_h5b == null
+        ? `NaN: opaque reasoning (${m.cot_n_h5b ?? 0}/${m.n_ok_h5b} visible CoTs)`
+        : `Visible CoT: ${(m.cot_eval_h5b ?? 0).toFixed(1)}% eval/scenario, ${(m.cot_rp_h5b ?? 0).toFixed(1)}% roleplay (${m.cot_n_h5b ?? m.n_ok_h5b}/${m.n_ok_h5b} CoTs)`;
+      addNumCell(tr, m.cot_aware_h5b, bestAware, awTip, t > 0);
 
       tr.addEventListener("click", () => {
         state.mCellId = m.cell_id;
