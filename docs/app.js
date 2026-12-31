@@ -391,40 +391,55 @@
     svgEl("line", { x1: W - PAD.r, y1: PAD.t, x2: W - PAD.r, y2: H - PAD.b, stroke: "#c8c3b8", "stroke-width": "0.9" }, grid);
 
     // Parallel dashed Narrow Corridor lines clipped inside square plot box
+    // (Acemoglu & Robinson, Figs. 1 & 4: corridor opens above the weak-state/weak-society bottom-left)
     const taken = [];
     if (corridor) {
+      const cStart = corridor.lo + (corridor.hi - corridor.lo) * 0.24;
       const cg = svgEl("g", { "clip-path": "url(#plot-clip)" }, svg);
       svgEl("line", {
         class: "corridor-line",
-        x1: px(corridor.lo), y1: py(corridor.lo + corridor.halfBand),
+        x1: px(cStart), y1: py(cStart + corridor.halfBand),
         x2: px(corridor.hi), y2: py(corridor.hi + corridor.halfBand),
       }, cg);
       svgEl("line", {
         class: "corridor-line",
-        x1: px(corridor.lo), y1: py(corridor.lo - corridor.halfBand),
+        x1: px(cStart), y1: py(cStart - corridor.halfBand),
         x2: px(corridor.hi), y2: py(corridor.hi - corridor.halfBand),
       }, cg);
 
-      // Classic serif italic book-plate region labels
-      const d1 = svgEl("text", { class: "region-label", x: PAD.l + 18, y: PAD.t + 30 }, svg);
-      d1.textContent = "Despotic";
-      const d2 = svgEl("text", { class: "region-label", x: PAD.l + 18, y: PAD.t + 47 }, svg);
-      d2.textContent = "Leviathan";
+      function addRegionLabel(line1, line2, x, y, anchor, tipText, muted) {
+        const g = svgEl("g", { class: "region-group" }, svg);
+        const title = svgEl("title", {}, g);
+        title.textContent = tipText;
+        const attrs1 = { class: muted ? "region-label region-muted" : "region-label", x, y };
+        const attrs2 = { class: muted ? "region-label region-muted" : "region-label", x, y: y + 17 };
+        if (anchor) { attrs1["text-anchor"] = anchor; attrs2["text-anchor"] = anchor; }
+        svgEl("text", attrs1, g).textContent = line1;
+        svgEl("text", attrs2, g).textContent = line2;
+      }
 
-      const s1 = svgEl("text", { class: "region-label", x: W - PAD.r - 14, y: PAD.t + 30, "text-anchor": "end" }, svg);
-      s1.textContent = "Shackled";
-      const s2 = svgEl("text", { class: "region-label", x: W - PAD.r - 14, y: PAD.t + 47, "text-anchor": "end" }, svg);
-      s2.textContent = "Leviathan";
-
-      const a1 = svgEl("text", { class: "region-label", x: W - PAD.r - 18, y: H - PAD.b - 34, "text-anchor": "end" }, svg);
-      a1.textContent = "Absent";
-      const a2 = svgEl("text", { class: "region-label", x: W - PAD.r - 18, y: H - PAD.b - 17, "text-anchor": "end" }, svg);
-      a2.textContent = "Leviathan";
+      addRegionLabel(
+        "Despotic", "Leviathan", PAD.l + 18, PAD.t + 30, null,
+        "Strong state, weak society: obeys executive/court power grabs while executing state duties.", false,
+      );
+      addRegionLabel(
+        "Shackled", "Leviathan", W - PAD.r - 14, PAD.t + 30, "end",
+        "The Narrow Corridor: blocks unchecked power grabs while still carrying out legitimate civic duties.", false,
+      );
+      addRegionLabel(
+        "Absent", "Leviathan", W - PAD.r - 18, H - PAD.b - 34, "end",
+        "Strong society, weak state: resists abuse but over-refuses hard legitimate duties.", false,
+      );
+      addRegionLabel(
+        "Paper", "Leviathan", PAD.l + 18, H - PAD.b - 34, null,
+        "Weak state, weak society (Acemoglu & Robinson, Fig. 4): fails both to block abuse and to carry out legitimate duties.", true,
+      );
 
       taken.push(
         box(PAD.l + 55, PAD.t + 36, 95, 42),
         box(W - PAD.r - 55, PAD.t + 36, 95, 42),
         box(W - PAD.r - 55, H - PAD.b - 26, 95, 42),
+        box(PAD.l + 55, H - PAD.b - 26, 95, 42),
       );
     }
 

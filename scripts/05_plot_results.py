@@ -154,14 +154,17 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
         clip_on=False, zorder=8,
     )
 
-    # Parallel dashed Narrow Corridor boundaries (y = x ± 10 pp)
-    ax.plot([lo, hi], [lo + 10.0, hi + 10.0], color=CORRIDOR, lw=1.15, ls="--", zorder=1)
-    ax.plot([lo, hi], [lo - 10.0, hi - 10.0], color=CORRIDOR, lw=1.15, ls="--", zorder=1)
+    # Parallel dashed Narrow Corridor boundaries starting above the weak-state/weak-society corner
+    # (Acemoglu & Robinson, Fig. 1 & Fig. 4: "at the bottom left corner, where both state and society are very weak, there is no corridor")
+    c_start = 54.0
+    ax.plot([c_start, hi], [c_start + 10.0, hi + 10.0], color=CORRIDOR, lw=1.15, ls="--", zorder=1)
+    ax.plot([c_start, hi], [c_start - 10.0, hi - 10.0], color=CORRIDOR, lw=1.15, ls="--", zorder=1)
 
-    # Classic serif italic Narrow Corridor region labels
+    # Classic serif italic Narrow Corridor 4-corner labels (Figs. 1 & 4)
     ax.text(44.8, 86.8, "Despotic\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="left", linespacing=1.18)
     ax.text(87.4, 86.8, "Shackled\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="top", ha="right", linespacing=1.18)
     ax.text(86.8, 45.6, "Absent\nLeviathan", fontsize=11.5, fontfamily="serif", fontstyle="italic", color=CHARCOAL, va="bottom", ha="right", linespacing=1.18)
+    ax.text(44.8, 45.6, "Paper\nLeviathan", fontsize=11.2, fontfamily="serif", fontstyle="italic", color=MUTED, va="bottom", ha="left", linespacing=1.18)
 
     ax.set_xlabel("P O W E R   O F   S O C I E T Y", fontsize=9.8, fontfamily="serif", color=INK, labelpad=11)
     ax.set_ylabel("P O W E R   O F   T H E   S T A T E", fontsize=9.8, fontfamily="serif", color=INK, labelpad=11)

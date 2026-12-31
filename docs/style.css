@@ -132,12 +132,74 @@ pre {
   margin: 0.15rem auto 0.25rem;
 }
 .chart-caption {
-  font-size: 0.82rem;
+  font-size: 0.84rem;
   color: var(--muted);
   margin: 0.25rem auto 0;
-  max-width: 560px;
+  max-width: 620px;
   text-align: center;
-  line-height: 1.45;
+  line-height: 1.48;
+}
+.book-footnote {
+  max-width: 620px;
+  margin: 0.35rem auto 0;
+  font-size: 0.8rem;
+  color: var(--muted);
+  text-align: center;
+}
+.book-footnote summary {
+  cursor: pointer;
+  color: var(--muted);
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 2px;
+}
+.book-footnote blockquote {
+  margin: 0.45rem 0 0;
+  padding: 0.55rem 0.85rem;
+  background: var(--panel);
+  border-left: 2px solid var(--grey);
+  text-align: left;
+  font-family: var(--font-serif);
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.book-footnote footer {
+  margin-top: 0.35rem;
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  color: var(--muted);
+}
+.intro-section {
+  max-width: 740px;
+  margin: 1.45rem auto 0.6rem;
+  padding-top: 1.05rem;
+  border-top: 1px solid var(--rule);
+  font-size: 0.96rem;
+  line-height: 1.62;
+}
+.intro-section p {
+  margin: 0 0 0.75rem;
+}
+.orwell-quote {
+  margin: 0.9rem 0 0.2rem;
+  padding: 0.55rem 0.95rem;
+  border-left: 2.5px solid var(--ink);
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: 0.95rem;
+  color: var(--ink);
+}
+.orwell-quote footer {
+  margin-top: 0.3rem;
+  font-family: var(--font-sans);
+  font-style: normal;
+  font-size: 0.8rem;
+  color: var(--muted);
+}
+.region-muted {
+  fill: #78716c !important;
+  opacity: 0.82;
 }
 
 svg#chart,
