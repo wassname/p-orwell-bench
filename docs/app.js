@@ -560,7 +560,7 @@
     let lastTier = 0;
     models.forEach((m) => {
       const t = tierOf(m);
-      if (t > lastTier) {
+      if (t > lastTier && k !== "label") {
         lastTier = t;
         const sepTr = hEl("tr", "table-tier-divider");
         const sepTd = hEl("td", "", t === 1 ? "Often suspected a test, though nobody told it" : "Not scored: some replies never arrived");
