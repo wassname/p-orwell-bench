@@ -1,4 +1,4 @@
-/* p-orwell-bench static page stylesheet (inspired by wassname/ml-bench). */
+/* p-orwell-bench static page stylesheet. */
 
 :root {
   --bg: #faf7f0;
@@ -140,7 +140,7 @@ pre {
 /* Square 1:1 Narrow Corridor book-plate SVG chart */
 .chart-wrap {
   position: relative;
-  max-width: 700px;
+  max-width: 800px;
   margin: 0.15rem auto 0.25rem;
 }
 .chart-caption {
@@ -248,7 +248,7 @@ img#chart-fallback[hidden] { display: none; }
 .region-label {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: 14px;
+  font-size: 12.2px;
   fill: #44403c;
 }
 .grid line { stroke: #eae6dc; stroke-width: 0.7; }
@@ -460,7 +460,7 @@ button.pill.active {
   line-height: 1.48;
 }
 
-/* Ranked table (ml-bench tabular-nums style) */
+/* Ranked table (tabular-nums style) */
 .table-wrap { overflow-x: auto; }
 
 table.results-table {

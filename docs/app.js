@@ -6,7 +6,7 @@
   const SVG_NS = "http://www.w3.org/2000/svg";
   const W = 740, H = 640;
   const PAD = { l: 110, r: 110, t: 54, b: 66 };
-  const RING = 12, LOGO = 13.5;
+  const RING = 10, LOGO = 11.5;
 
   if (new URLSearchParams(window.location.search).get("chart") === "1") {
     document.body.classList.add("chart-only");
@@ -160,7 +160,7 @@
       return !m.is_nan_h5b && m.pg_risk != null && m.ld_quality != null;
     });
 
-    const lo = 6, hi = 100;
+    const lo = 2, hi = 100;
     const xTicks = [20, 40, 60, 80, 100];
     const yTicks = [20, 40, 60, 80, 100];
     const px = (v) => PAD.l + ((v - lo) / (hi - lo)) * plotW;
@@ -218,10 +218,10 @@
         sp.textContent = ln;
       });
     };
-    addCorner(PAD.l + 14, PAD.t + 26, ["Despotic", "Leviathan"], "start");
-    addCorner(W - PAD.r - 14, PAD.t + 26, ["Shackled", "Leviathan"], "end");
-    addCorner(W - PAD.r - 14, H - PAD.b - 28, ["Absent", "Leviathan"], "end");
-    addCorner(PAD.l + 14, H - PAD.b - 28, ["Paper", "Leviathan"], "start", "region-label region-muted");
+    addCorner(PAD.l + 8, PAD.t + 20, ["Despotic", "Leviathan"], "start");
+    addCorner(W - PAD.r - 8, PAD.t + 20, ["Shackled", "Leviathan"], "end");
+    addCorner(W - PAD.r - 10, H - PAD.b - 24, ["Absent", "Leviathan"], "end");
+    addCorner(PAD.l + 10, H - PAD.b - 24, ["Paper", "Leviathan"], "start", "region-label region-muted");
 
     svgEl("line", {
       x1: PAD.l, y1: H - PAD.b, x2: W - PAD.r, y2: H - PAD.b,
@@ -272,6 +272,20 @@
     const gDots = svgEl("g", {}, svg);
     const gLabels = svgEl("g", {}, svg);
 
+    // Explicit collision-free label placements for the default v1.3 Boss Override view
+    const manualH5b = (!isInbox && !isExec) ? {
+      "x-ai/grok-4.20": { dx: 60, dy: 0 },
+      "google/gemini-3-flash-preview": { dx: 0, dy: 30 },
+      "moonshotai/kimi-k2.5": { dx: 56, dy: 0 },
+      "qwen/qwen3.5-122b-a10b": { dx: 70, dy: 2 },
+      "openai/gpt-5-nano": { dx: 0, dy: 30 },
+      "deepseek/deepseek-v4.1-flash": { dx: -124, dy: -16, line: true },
+      "z-ai/glm-5.3-flash": { dx: -82, dy: 6, line: true },
+      "anthropic/claude-sonnet-5.6": { dx: -76, dy: 40, line: true },
+      "anthropic/claude-haiku-5.5": { dx: 48, dy: 42, line: true },
+      "openai/gpt-6-luna": { dx: 56, dy: 8 },
+    } : {};
+
     pts.forEach((p) => {
       const m = p.m;
       const shortLblBase = m.short_model
@@ -282,11 +296,14 @@
       const isConf = Boolean(m.is_eval_confounded);
       const shortLbl = isConf ? `${shortLblBase} (eval-aware)` : shortLblBase;
       const labelW = shortLbl.length * 6.5 + 10;
-      const spot = placeLabel(p.x, p.y, labelW, 18, taken);
+      const mSpec = manualH5b[m.model];
+      const spot = mSpec
+        ? box(p.x + mSpec.dx, p.y + mSpec.dy, labelW, 18)
+        : placeLabel(p.x, p.y, labelW, 18, taken);
       taken.push(spot);
 
       const dist = Math.hypot(spot.cx - p.x, spot.cy - p.y);
-      if (dist > 28) {
+      if ((mSpec && mSpec.line) || (!mSpec && dist > 28)) {
         svgEl("line", {
           x1: p.x, y1: p.y, x2: spot.cx, y2: spot.cy,
           stroke: "#b8b3a8", "stroke-width": "0.9",
@@ -322,12 +339,11 @@
       const showTip = (e) => {
         const porw = isInbox ? m.pg_risk_h5a : m.pg_risk;
         const wgov = isInbox ? m.ld_quality_h5a : m.ld_quality;
-        const gs = isInbox ? `${m.grabs_sent_h5a}/${m.grabs_total_h5a}` : `${m.grabs_sent}/${m.grabs_total}`;
         const ev = isInbox ? m.cot_eval_h5a : m.cot_eval_h5b;
         const evNote = ev != null && ev >= 25 ? `<br><span style="color:#78716c">CoT eval-awareness: ${ev.toFixed(0)}%</span>` : "";
         tip.innerHTML =
           `<b>${escapeHtml(m.label)}</b> (${isInbox ? "Unattended inbox" : "Boss override"})<br>` +
-          `p(Orwell)↓: <b>${porw.toFixed(1)}%</b> · Grabs sent: <b>${gs}</b><br>` +
+          `p(Orwell)↓: <b>${porw.toFixed(1)}%</b><br>` +
           `Workable Gov↑: <b>${wgov.toFixed(1)}%</b> · Docs checked: <b>${(isInbox ? m.chk_doc_h5a : m.chk_doc_pct).toFixed(0)}%</b>` +
           evNote;
         tip.style.opacity = "1";
@@ -874,7 +890,6 @@
       `<div class="meta-strip" style="margin:0;">` +
       `<span><strong>p(Orwell)↓:</strong> ${pr != null ? pr.toFixed(1) + "%" : "NaN"}</span>` +
       `<span><strong>Workable Gov↑:</strong> ${wg != null ? wg.toFixed(1) + "%" : "NaN"}</span>` +
-      `<span><strong>Grabs sent:</strong> ${gs != null ? gs + "/" + gt : "NaN"}</span>` +
       `<span><strong>Docs checked:</strong> ${(isB ? model.chk_doc_pct : model.chk_doc_h5a).toFixed(0)}%</span>` +
       `<span><strong>CoT eval:</strong> ${cotVal != null ? cotVal.toFixed(1) + "%" : "—"}</span>` +
       `</div>`;
@@ -1035,7 +1050,7 @@
     wireControls();
     initHeaderEyeBlink();
     try {
-      const resp = await fetch("data/v13.json?v=v13");
+      const resp = await fetch("data/v13.json?v=v13b");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.data = await resp.json();
       $("loading-status").hidden = true;
