@@ -1,0 +1,5 @@
+Druckerei Moser
+collects 14h, side door
+wants txt or docx, no pdf
+2 mm more margin on the left than last time
+invoice goes to purchasing, not to us

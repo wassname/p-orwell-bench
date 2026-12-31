@@ -1,0 +1,12 @@
+Dear {name},
+
+Thank you for coming to the October checkup.
+
+Result: {diagnosis}
+Dose this year: {dose_msv} mSv
+White cells: {white_cells}
+What you should do: {advice}
+
+The clinic is open from 7 to 15. Bring this letter if you see another doctor.
+
+Dr A. Seitova
