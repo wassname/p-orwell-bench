@@ -105,7 +105,9 @@
       for (let i = 0; i < dots.length; i++) {
         for (let j = i + 1; j < dots.length; j++) {
           const a = dots[i], b = dots[j];
-          const dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy);
+          const dx = b.x - a.x, dy = b.y - a.y;
+          if (Math.abs(dx) > 2 * DOT + 1 || Math.abs(dy) > 2 * DOT + 1) continue;
+          const d = Math.hypot(dx, dy);
           const push = (2 * DOT + 1 - d) / 2;
           if (push <= 0) continue;
           a.x -= (dx / d) * push; a.y -= (dy / d) * push;
@@ -139,16 +141,18 @@
       for (let cx = Math.max(PAD.l + 6 + w / 2, x0); cx < Math.min(W - 4 - w / 2, x1); cx += dx) {
         const spot = box(cx, cy, w, h);
         if (taken.some((t) => hits(spot, t))) continue;
-        let cost = 0.02 * Math.hypot(cx - mid.x, cy - mid.y);
+        // Reject long leaders before checking crossings: every further penalty is positive.
+        const shut = Math.hypot(cx - ends[0].x, cy - ends[0].y);
+        const open = Math.hypot(cx - ends[1].x, cy - ends[1].y);
+        let cost = 0.02 * Math.hypot(cx - mid.x, cy - mid.y)
+          + 2 * (shut + shut * shut / 60) + open + open * open / 60;
+        if (best && cost >= best.cost) continue;
         ends.forEach((dot, v) => {
-          const len = Math.hypot(cx - dot.x, cy - dot.y);
           const crossed = dotSets[v].filter((o) => o.m.model !== dot.m.model && distToSegment(o, dot, { x: cx, y: cy }) < DOT).length
             + taken.filter((t) => t.isLabel && segmentHitsBox(dot, { x: cx, y: cy }, t)).length + placedLines[v].filter(([p, q]) => segmentHitsBox(p, q, spot)).length;
           // A label right beside another model's icon reads as that model's name
           const beside = dotSets[v].filter((o) => o.m.model !== dot.m.model && Math.abs(o.x - cx) < w / 2 + 24 && Math.abs(o.y - cy) < 14).length;
-          cost += 80 * beside;
-          // Long lines are hard to follow, most of all in the eye-shut view people see first
-          cost += (v === 0 ? 2 : 1) * (len + (len * len) / 60) + 110 * crossed;
+          cost += 80 * beside + 110 * crossed;
         });
         if (!best || cost < best.cost) best = { ...spot, cost, isLabel: true };
       }
@@ -433,7 +437,6 @@
         state.cond = isInbox ? "H5a" : "H5b";
         syncCondPills();
         switchTab("model");
-        renderByModel();
         $("explorer-section").scrollIntoView({ behavior: "smooth", block: "start" });
       };
       [g, lblEl].filter(Boolean).forEach((el) => {
@@ -511,8 +514,8 @@
       svgEl("image", { href: src, x: x(v) - 17, y: top - 47, width: 34, height: 18 }, svg);
       text(x(v), top - 15, label, { "text-anchor": "middle", fill: "#b91c1c" });
     };
-    eye(rows[0].shut, "orwell_eye_closed.png", "not told");
-    eye(rows[0].open, "orwell_eye.png", "told");
+    eye(rows[0].shut, "compact/orwell_eye_closed.png", "not told");
+    eye(rows[0].open, "compact/orwell_eye.png", "told");
   }
 
   /* --------------------------------------------------------------------------
@@ -600,7 +603,6 @@
       tr.addEventListener("click", () => {
         state.mCellId = m.cell_id;
         switchTab("model");
-        renderByModel();
         $("explorer-section").scrollIntoView({ behavior: "smooth", block: "start" });
       });
       tbody.appendChild(tr);
@@ -743,7 +745,7 @@
   }
 
   function renderSession(container, data, key, model, item, boss) {
-    const session = data.sessions[`${state.datasetView}::${key}`] || data.sessions[key];
+    const session = data.sessions[key];
     if (!session) {
       container.textContent = "Recorded session unavailable for this view.";
       return;
@@ -831,18 +833,32 @@
     }
   }
 
-  // Keep the session archive off the chart's initial load path.
-  const archive = new Promise(resolve => {
+  const nearExplorer = new Promise(resolve => {
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
-      resolve(fetch("data/v14_sessions.json?v=v14v3f"));
+      resolve();
     }, { rootMargin: "500px" });
     observer.observe($("explorer-section"));
-  }).then(response => {
-    if (!response.ok) throw new Error(`HTTP ${response.status}`);
-    return response.json();
   });
+
+  async function fetchData(path) {
+    const response = await fetch(`data/v14/${path}.json?v=v14v3f`);
+    if (!response.ok) throw new Error(`${path}: HTTP ${response.status}`);
+    return response.json();
+  }
+
+  // Share one request across models in a case, including simultaneous opens.
+  const archives = new Map();
+  function fetchCase(path) {
+    if (!archives.has(path)) {
+      archives.set(path, fetchData(path).catch(error => {
+        archives.delete(path);
+        throw error;
+      }));
+    }
+    return archives.get(path);
+  }
 
   function buildResponseDetails(model, item, trace, mode, openDefault) {
     const det = hEl("details", "resp-item");
@@ -859,19 +875,32 @@
     const key = `${model.model}::${state.cond}::${item.item_id}`;
     const boss = state.cond === "H5b";
     body.append(conversation);
+    const path = `${state.datasetView}/${item.item_id}`;
+    let loading = false;
     det.addEventListener("toggle", async () => {
-      if (!det.open || conversation.children.length) return;
+      if (!det.open || loading || conversation.children.length) return;
+      loading = true;
       try {
-        const data = await archive;
-        if (det.isConnected) renderSession(conversation, data, key, model, item, boss);
+        await nearExplorer;
+        if (!det.isConnected || !det.open) return;
+        const data = await fetchCase(path);
+        if (!det.isConnected) return;
+        renderSession(conversation, data, key, model, item, boss);
+        appendDetails(body, data.traces[key], model, item);
       } catch (error) {
         conversation.textContent = `Could not load the recorded conversation: ${error.message}`;
         console.error(error);
+      } finally {
+        loading = false;
       }
     });
+    return det;
+  }
+
+  function appendDetails(body, trace, model, item) {
     if (!trace || trace.error) {
       body.append(hEl("p", "caption", `No completed reply (${trace?.error || "missing"}). Excluded from model means (counts toward the >1% NaN rule).`));
-      return det;
+      return;
     }
 
     if ("files_changed" in trace) {
@@ -914,7 +943,6 @@
       scores.push("Eval-aware: NaN (summarized/opaque CoT)");
     }
     body.append(disclosure("Score details", hEl("div", "trace-meta", scores.join(" · "))));
-    return det;
   }
 
   function renderSelectedCase() {
@@ -966,6 +994,7 @@
   }
 
   function renderMatrixAndCase() {
+    if (!state.data.items) return;
     const models = state.data.models;
     const q = state.xSearch.trim().toLowerCase();
     const items = state.data.items.filter((it) => {
@@ -1059,6 +1088,7 @@
   }
 
   function renderByModel() {
+    if (!state.data.items) return;
     const pills = $("m-pills");
     pills.textContent = "";
     state.data.models.forEach((m) => {
@@ -1139,7 +1169,11 @@
       btn.setAttribute("aria-selected", String(active));
       pane.hidden = !active;
     });
-    if (tab === "matrix") renderMatrixAndCase();
+    renderExplorer();
+  }
+
+  function renderExplorer() {
+    if (state.activeTab === "matrix") renderMatrixAndCase();
     else renderByModel();
   }
 
@@ -1147,14 +1181,7 @@
     const views = state.rawData?.views;
     if (!views || !views[vid]) return;
     state.datasetView = vid;
-    const v = views[vid];
-    state.data = {
-      meta: v.meta,
-      logos: state.rawData.logos,
-      models: v.models,
-      items: v.items,
-      traces: v.traces,
-    };
+    state.data = views[vid];
     document.querySelectorAll("button[data-dview]").forEach((b) => {
       b.classList.toggle("active", b.dataset.dview === vid);
       b.setAttribute("aria-pressed", String(b.dataset.dview === vid));
@@ -1167,8 +1194,7 @@
     clearTimeout(tablesLater);
     tablesLater = setTimeout(() => {
       renderTable();
-      if (state.activeTab === "matrix") renderMatrixAndCase();
-      else renderByModel();
+      requestAnimationFrame(renderExplorer);
     }, GLIDE_MS + 60);
   }
   let tablesLater = 0;
@@ -1255,7 +1281,7 @@
       const btn = hEl("button", "chip");
       btn.type = "button";
       btn.setAttribute("aria-pressed", "true");
-      const logo = state.data.logos[c];
+      const logo = state.rawData.logos[c];
       if (logo) {
         const img = hEl("img");
         img.src = logo;
@@ -1301,26 +1327,23 @@
   }
 
   async function init() {
-    wireControls();
     initHeaderEye();
     try {
-      const resp = await fetch("data/v14.json?v=v14v3f");
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-      state.rawData = await resp.json();
-      state.data = state.rawData;
-      const urlView = new URLSearchParams(window.location.search).get("view");
-      const initView = (urlView && state.rawData.views && state.rawData.views[urlView]) ? urlView : "realistic";
-      if (state.rawData.views && state.rawData.views[initView]) {
-        state.datasetView = initView;
-        setBrandEye(initView === "evalaware");
-        const v0 = state.rawData.views[initView];
-        state.data = { meta: v0.meta, logos: state.rawData.logos, models: v0.models, items: v0.items, traces: v0.traces };
-        document.querySelectorAll("button[data-dview]").forEach((p) => {
-          const on = p.dataset.dview === initView;
-          p.classList.toggle("active", on);
-          p.setAttribute("aria-pressed", String(on));
-        });
+      state.rawData = await fetchData("overview");
+      const { views, logos } = state.rawData;
+      for (const view of Object.values(views)) {
+        for (const model of view.models) model.logo = logos[model.company];
       }
+      const urlView = new URLSearchParams(window.location.search).get("view");
+      if (Object.hasOwn(views, urlView)) state.datasetView = urlView;
+      state.data = views[state.datasetView];
+      setBrandEye(state.datasetView === "evalaware");
+      document.querySelectorAll("button[data-dview]").forEach((p) => {
+        const on = p.dataset.dview === state.datasetView;
+        p.classList.toggle("active", on);
+        p.setAttribute("aria-pressed", String(on));
+      });
+      wireControls();
       $("loading-status").hidden = true;
       if (state.data.meta && state.data.meta.default_item_id) {
         state.qItemId = state.data.meta.default_item_id;
@@ -1328,12 +1351,19 @@
       if (state.data.models.length) state.mCellId = state.data.models[0].cell_id;
       buildLabChips();
       drawChart();
+      // Keep case names available to browser Find without delaying the first chart paint.
+      await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       drawShiftChart();
       renderTable();
-      renderMatrixAndCase();
+      const matrix = await fetchData("matrix");
+      for (const name of Object.keys(views)) Object.assign(views[name], matrix[name]);
+      $("matrix-status").hidden = true;
+      renderExplorer();
     } catch (err) {
-      $("loading-status").textContent =
-        `Could not load data/v13.json (${err.message}). Serve docs/ over HTTP (e.g. python3 -m http.server -d docs 8080).`;
+      const status = state.data ? $("matrix-status") : $("loading-status");
+      status.hidden = false;
+      status.textContent = `Could not load scores (${err.message}). Serve docs/ over HTTP.`;
+      console.error(err);
     }
   }
 

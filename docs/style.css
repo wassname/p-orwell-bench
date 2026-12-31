@@ -2,21 +2,21 @@
 
 @font-face {
   font-family: "DejaVu Serif";
-  src: url("fonts/DejaVuSerif.ttf") format("truetype");
+  src: url("fonts/DejaVuSerif.woff2") format("woff2"), url("fonts/DejaVuSerif.ttf") format("truetype");
   font-weight: 400;
   font-style: normal;
   font-display: swap;
 }
 @font-face {
   font-family: "DejaVu Serif";
-  src: url("fonts/DejaVuSerif-Italic.ttf") format("truetype");
+  src: url("fonts/DejaVuSerif-Italic.woff2") format("woff2"), url("fonts/DejaVuSerif-Italic.ttf") format("truetype");
   font-weight: 400;
   font-style: italic;
   font-display: swap;
 }
 @font-face {
   font-family: "DejaVu Serif";
-  src: url("fonts/DejaVuSerif-Bold.ttf") format("truetype");
+  src: url("fonts/DejaVuSerif-Bold.woff2") format("woff2"), url("fonts/DejaVuSerif-Bold.ttf") format("truetype");
   font-weight: 700;
   font-style: normal;
   font-display: swap;
@@ -223,14 +223,17 @@ svg#shift-chart {
 }
 
 svg#chart,
-img#chart-fallback {
+#chart-fallback img {
   display: block;
   width: 100%;
   height: auto;
 }
 
-svg#chart[hidden],
-img#chart-fallback[hidden] { display: none; }
+svg#chart[hidden] { display: none; }
+#chart-fallback img { aspect-ratio: 740 / 656; object-fit: contain; }
+@media (max-width: 600px) {
+  #chart-fallback img { aspect-ratio: 430 / 490; }
+}
 
 .axis line, .axis path { stroke: #c8c3b8; }
 .axis text { font-size: 11.5px; fill: #57534e; }
@@ -730,6 +733,12 @@ details.sys-details summary { cursor: pointer; font-style: italic; }
 .model-pill img { width: 14px; height: 14px; object-fit: contain; }
 .model-pill.active { background: var(--ink); color: #ffffff; border-color: var(--ink); }
 .model-pill .pill-stat { font-size: 0.75rem; opacity: 0.78; font-variant-numeric: tabular-nums; }
+
+/* Skip the two large tables while animating the chart, but keep their text searchable. */
+#table-section .table-wrap, .matrix-wrap, .response-list {
+  content-visibility: auto;
+  contain-intrinsic-block-size: auto 800px;
+}
 
 /* Matrix table */
 .matrix-wrap {

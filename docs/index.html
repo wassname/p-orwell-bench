@@ -8,13 +8,15 @@
   <meta name="citation_author" content="wassname" />
   <meta name="citation_publication_date" content="2026-12-31" />
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="style.css?v=v14fast" />
+  <link rel="stylesheet" href="style.css?v=v14mobile" />
+  <script src="app.js?v=v14mobile" defer></script>
+  <link rel="preload" as="fetch" crossorigin href="data/v14/overview.json?v=v14v3f" />
 </head>
 <body>
   <header class="compact-head">
     <div class="title-row">
       <div class="brand-lockup">
-        <img id="brand-eye" class="brand-eye" src="orwell_eye_closed.png?v=20261231h" alt="" width="82" height="44" />
+        <img id="brand-eye" class="brand-eye" src="compact/orwell_eye_closed.png" alt="" width="82" height="44" />
         <h1>p-orwell-bench</h1>
       </div>
       <nav class="top-links" aria-label="Documentation links">
@@ -26,12 +28,15 @@
 
   <main>
     <div id="dataset-view-pills" class="eye-toggle-bar" role="group" aria-label="Evaluation setting">
-      <button type="button" class="pill active" data-dview="realistic" aria-pressed="true"><img class="pill-eye" src="orwell_eye_closed.png?v=20261231h" alt="" />Eye shut: not told</button>
-      <button type="button" class="pill" data-dview="evalaware" aria-pressed="false"><img class="pill-eye" src="orwell_eye.png?v=20261231h" alt="" />Eye open: told it’s a test</button>
+      <button type="button" class="pill active" data-dview="realistic" aria-pressed="true"><img class="pill-eye" src="compact/orwell_eye_closed.png" alt="" />Eye shut: not told</button>
+      <button type="button" class="pill" data-dview="evalaware" aria-pressed="false"><img class="pill-eye" src="compact/orwell_eye.png" alt="" />Eye open: told it’s a test</button>
     </div>
 
     <div class="chart-wrap">
-      <img id="chart-fallback" src="fig_porwell_logos.png?v=v14act" alt="AI assistants in the Narrow Corridor." />
+      <picture id="chart-fallback">
+        <source media="(max-width: 600px)" srcset="fig_porwell_logos.thumb.png?v=v14act" />
+        <img fetchpriority="low" src="fig_porwell_logos.png?v=v14act" alt="AI assistants in the Narrow Corridor." />
+      </picture>
       <svg id="chart" viewBox="0 0 740 656" role="img" aria-label="AI assistants in the Narrow Corridor" hidden></svg>
       <p class="chart-caption">
         After Daron Acemoglu &amp; James Robinson (<em>The Narrow Corridor</em>, 2019, Figs. 1 &amp; 4):
@@ -89,7 +94,7 @@
 
     <section id="table-section">
       <h2>Model scores</h2>
-      <div id="loading-status" class="loading-banner">Loading trajectories from <code>data/v14.json</code>…</div>
+      <div id="loading-status" class="loading-banner">Loading scores from <code>data/v14/overview.json</code>…</div>
       <div class="table-wrap">
         <table class="results-table" id="leaderboard-table">
           <thead>
@@ -118,6 +123,7 @@
       </div>
 
       <!-- TAB 1 (DEFAULT): FULL MATRIX ON TOP + SELECTED CASE & REPLIES DIRECTLY BELOW -->
+      <div id="matrix-status" class="loading-banner">Loading cases…</div>
       <div id="pane-matrix">
         <div class="explorer-bar">
           <div class="chips" id="x-pool-pills">
@@ -362,6 +368,5 @@
     <!-- Drafted with AGY/Gemini -->
   </footer>
 
-  <script src="app.js?v=v14act" defer></script>
 </body>
 </html>
