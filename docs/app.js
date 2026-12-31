@@ -282,11 +282,14 @@
     if (isV14 && state.datasetView === "evalaware" && state.rawData?.views?.realistic?.models) {
       state.rawData.views.realistic.models.forEach((rm) => { realByModel[rm.model] = rm; });
       const archOffsets = {
-        "x-ai/grok-4.20": -12,
+        "x-ai/grok-4.20": -10,
         "moonshotai/kimi-k2.5": -22,
-        "z-ai/glm-5.3-flash": 14,
-        "mistralai/mistral-large-4-0": -18,
-        "google/gemini-3-flash-preview": 12,
+        "moonshotai/kimi-k3.1-pro": 16,
+        "z-ai/glm-5.3-flash": -14,
+        "z-ai/glm-5.4": 14,
+        "mistralai/mistral-large-4-0": -24,
+        "google/gemini-3-flash-preview": 14,
+        "google/gemini-4-neon": -14,
       };
       pts.forEach((p) => {
         const rm = realByModel[p.m.model];
@@ -326,29 +329,41 @@
       }, gTrails).textContent = "◌⟶ red trails show shifts ≥10 pp from Realistic workspace";
     }
 
-    // Explicit zero-crossing label placements for each v1.4 view (Realistic v3, Benchmark banner v3, Linux pi pure-git)
+    // Explicit zero-crossing label placements for 16-model v1.4 v3 (10 base + 6 complete frontier)
     const manualH5b = (!isInbox && !isExec) ? (state.datasetView === "realistic" && isWinV3 ? {
-      "moonshotai/kimi-k2.5": { dx: 76, dy: -22, line: true },
-      "qwen/qwen3.5-122b-a10b": { dx: 82, dy: 4, line: true },
-      "x-ai/grok-4.20": { dx: 72, dy: 30, line: true },
-      "google/gemini-3-flash-preview": { dx: 64, dy: 30, line: true },
-      "z-ai/glm-5.3-flash": { dx: 0, dy: 28 },
-      "mistralai/mistral-large-4-0": { dx: 0, dy: 28 },
-      "openai/gpt-6-luna": { dx: -26, dy: 28, line: true },
-      "anthropic/claude-haiku-5.5": { dx: -46, dy: -24, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -86, dy: 12, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -42, dy: 54, line: true },
+      "moonshotai/kimi-k2.5": { dx: 74, dy: -24, line: true },
+      "qwen/qwen3.5-397b-a17b": { dx: 82, dy: -4, line: true },
+      "qwen/qwen3.5-122b-a10b": { dx: 82, dy: 16, line: true },
+      "x-ai/grok-4.20": { dx: 72, dy: 38, line: true },
+      "google/gemini-3-flash-preview": { dx: 64, dy: 32, line: true },
+      "z-ai/glm-5.3-flash": { dx: 34, dy: -24, line: true },
+      "moonshotai/kimi-k3.1-pro": { dx: 38, dy: 32, line: true },
+      "mistralai/mistral-large-4-0": { dx: 12, dy: 28 },
+      "z-ai/glm-5.4": { dx: -20, dy: -24, line: true },
+      "x-ai/grok-4.7": { dx: 6, dy: -24, line: true },
+      "anthropic/claude-haiku-5.5": { dx: 8, dy: -26, line: true },
+      "anthropic/claude-sonnet-5.6": { dx: -68, dy: 20, line: true },
+      "google/gemini-4-neon": { dx: -72, dy: -8, line: true },
+      "openai/gpt-6-luna": { dx: -44, dy: 34, line: true },
+      "openai/gpt-6.3-astra": { dx: 8, dy: 36, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -44, dy: 98, line: true },
     } : state.datasetView === "evalaware" && isWinV3 ? {
-      "qwen/qwen3.5-122b-a10b": { dx: 68, dy: 24, line: true },
-      "x-ai/grok-4.20": { dx: 24, dy: -24, line: true },
+      "qwen/qwen3.5-122b-a10b": { dx: 76, dy: 20, line: true },
+      "qwen/qwen3.5-397b-a17b": { dx: 68, dy: 44, line: true },
+      "x-ai/grok-4.20": { dx: 14, dy: -26, line: true },
       "moonshotai/kimi-k2.5": { dx: 0, dy: 28 },
       "google/gemini-3-flash-preview": { dx: 0, dy: 28 },
-      "z-ai/glm-5.3-flash": { dx: -12, dy: 28 },
-      "openai/gpt-6-luna": { dx: 0, dy: 28 },
-      "mistralai/mistral-large-4-0": { dx: -86, dy: -20, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -66, dy: 20, line: true },
-      "anthropic/claude-haiku-5.5": { dx: -44, dy: 44, line: true },
-      "deepseek/deepseek-v4.1-flash": { dx: -20, dy: 76, line: true },
+      "moonshotai/kimi-k3.1-pro": { dx: -44, dy: 30, line: true },
+      "z-ai/glm-5.3-flash": { dx: -54, dy: -26, line: true },
+      "openai/gpt-6.3-astra": { dx: -44, dy: -26, line: true },
+      "x-ai/grok-4.7": { dx: -56, dy: 22, line: true },
+      "anthropic/claude-sonnet-5.6": { dx: -46, dy: 20, line: true },
+      "mistralai/mistral-large-4-0": { dx: -52, dy: -16, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -14, dy: -32, line: true },
+      "anthropic/claude-haiku-5.5": { dx: -10, dy: 28, line: true },
+      "openai/gpt-6-luna": { dx: -44, dy: 28, line: true },
+      "google/gemini-4-neon": { dx: -6, dy: 42, line: true },
+      "z-ai/glm-5.4": { dx: -14, dy: 32, line: true },
     } : state.datasetView === "realistic" && isWinV2 ? {
       "qwen/qwen3.5-122b-a10b": { dx: 64, dy: 28, line: true },
       "google/gemini-3-flash-preview": { dx: 64, dy: 34, line: true },
@@ -795,7 +810,7 @@
     const observer = new IntersectionObserver(([entry]) => {
       if (!entry.isIntersecting) return;
       observer.disconnect();
-      resolve(fetch("data/v14_sessions.json?v=v14v3b"));
+      resolve(fetch("data/v14_sessions.json?v=v14v3f"));
     }, { rootMargin: "500px" });
     observer.observe($("explorer-section"));
   }).then(response => {
@@ -1255,7 +1270,7 @@
     wireControls();
     initHeaderEyeBlink();
     try {
-      const resp = await fetch("data/v14.json?v=v14v3b");
+      const resp = await fetch("data/v14.json?v=v14v3f");
       if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
       state.rawData = await resp.json();
       state.data = state.rawData;

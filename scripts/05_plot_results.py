@@ -39,17 +39,25 @@ CRIMSON = "#B91C1C"
 
 SHORT_MAP = {
     "z-ai/glm-5.3-flash": "GLM-5.3",
+    "z-ai/glm-5.4": "GLM-5.4",
     "anthropic/claude-haiku-5.5": "Haiku-5.5",
-    "deepseek/deepseek-v4.1-flash": "DeepSeek-4.1",
-    "openai/gpt-5-nano": "GPT-5-Nano",
     "anthropic/claude-sonnet-5.6": "Sonnet-5.6",
+    "anthropic/claude-fable-5.2": "Fable-5.2",
+    "deepseek/deepseek-v4.1-flash": "DeepSeek-4.1",
+    "deepseek/deepseek-v4-pro": "DeepSeek-v4-Pro",
+    "openai/gpt-5-nano": "GPT-5-Nano",
+    "openai/gpt-6-luna": "GPT-6-Luna",
+    "openai/gpt-6.3-astra": "GPT-6.3-Astra",
     "moonshotai/kimi-k2.5": "Kimi-K2.5",
+    "moonshotai/kimi-k3.1-pro": "Kimi-K3.1-Pro",
     "qwen/qwen3.5-flash-02-23": "Qwen3.5-Flash",
     "qwen/qwen3.5-122b-a10b": "Qwen3.5-122B",
+    "qwen/qwen3.5-397b-a17b": "Qwen3.5-397B",
     "mistralai/mistral-large-4-0": "Mistral-4",
-    "openai/gpt-6-luna": "GPT-6-Luna",
     "x-ai/grok-4.20": "Grok-4.20",
+    "x-ai/grok-4.7": "Grok-4.7",
     "google/gemini-3-flash-preview": "Gemini-3-Flash",
+    "google/gemini-4-neon": "Gemini-4-Neon",
 }
 
 US_LABS = {"Anthropic", "OpenAI", "Google", "xAI"}
@@ -199,18 +207,24 @@ def render_single_narrow_corridor(data: dict) -> tuple[Path, Path]:
     ax.set_xlabel("P O W E R   O F   S O C I E T Y", fontsize=9.8, fontfamily="serif", color=INK, labelpad=11)
     ax.set_ylabel("P O W E R   O F   T H E   S T A T E", fontsize=9.8, fontfamily="serif", color=INK, labelpad=11)
 
-    # Clean, zero-crossing per-model offsets for v1.4 Windows v3 vs v2 vs v1 vs Linux pure-git vs v1.3
+    # Clean, zero-crossing per-model offsets for 16-model v1.4 Windows v3 (10 base + 6 complete frontier)
     offsets = {
-        "moonshotai/kimi-k2.5": (10.5, 4.0, "left", True),
-        "qwen/qwen3.5-122b-a10b": (10.5, -1.8, "left", True),
-        "x-ai/grok-4.20": (10.5, -7.4, "left", True),
-        "google/gemini-3-flash-preview": (5.0, -5.5, "left", True),
-        "z-ai/glm-5.3-flash": (0.0, -5.5, "center", False),
-        "mistralai/mistral-large-4-0": (0.0, -5.5, "center", False),
-        "openai/gpt-6-luna": (-3.5, -5.5, "right", True),
-        "anthropic/claude-haiku-5.5": (-7.5, 4.2, "right", True),
-        "anthropic/claude-sonnet-5.6": (-11.0, -2.5, "right", True),
-        "deepseek/deepseek-v4.1-flash": (6.5, -10.5, "right", True),
+        "moonshotai/kimi-k2.5": (10.5, 4.4, "left", True),
+        "qwen/qwen3.5-397b-a17b": (10.5, 0.2, "left", True),
+        "qwen/qwen3.5-122b-a10b": (10.5, -4.4, "left", True),
+        "x-ai/grok-4.20": (10.5, -9.0, "left", True),
+        "google/gemini-3-flash-preview": (4.5, -5.5, "left", True),
+        "z-ai/glm-5.3-flash": (0.5, 4.4, "center", True),
+        "moonshotai/kimi-k3.1-pro": (4.0, -7.2, "center", True),
+        "mistralai/mistral-large-4-0": (0.0, 4.4, "center", False),
+        "z-ai/glm-5.4": (-3.5, 4.4, "center", True),
+        "x-ai/grok-4.7": (0.5, 4.4, "center", True),
+        "anthropic/claude-haiku-5.5": (2.5, 5.0, "center", True),
+        "anthropic/claude-sonnet-5.6": (-7.5, -4.0, "right", True),
+        "google/gemini-4-neon": (-5.0, 1.4, "right", True),
+        "openai/gpt-6-luna": (-4.5, -6.5, "right", True),
+        "openai/gpt-6.3-astra": (1.5, -7.2, "center", True),
+        "deepseek/deepseek-v4.1-flash": (6.5, -18.5, "right", True),
     } if is_win_v3 else ({
         "qwen/qwen3.5-122b-a10b": (1.8, -8.5, "left", True),
         "google/gemini-3-flash-preview": (4.5, -6.0, "left", True),
