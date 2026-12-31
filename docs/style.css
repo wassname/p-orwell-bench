@@ -163,7 +163,6 @@ pre {
 /* Square 1:1 Narrow Corridor book-plate SVG chart */
 .chart-wrap {
   position: relative;
-  max-width: 800px;
   margin: 0.15rem auto 0.25rem;
 }
 .chart-caption {
@@ -612,12 +611,17 @@ details.sys-details summary { cursor: pointer; font-style: italic; }
 .case-kind, .resp-result { flex: none; }
 .resp-result { margin-left: auto; font-variant-numeric: tabular-nums; }
 .resp-body { padding-bottom: 1rem; }
-.trace-context {
-  padding: 0.25rem 0 0.85rem;
-  margin-bottom: 1.1rem;
-  border-bottom: 1px solid var(--rule);
+.conversation { border-block: 1px solid var(--rule); padding-block: 0.65rem; }
+.conversation > .trace-row:first-child { margin-bottom: 0.65rem; }
+.assistant-turn { margin-bottom: 1rem; }
+.assistant-turn .bubble { width: fit-content; max-width: min(78%, 70ch); margin-block: 0.45rem; }
+.tool-hint {
+  font: 0.76rem var(--font-mono);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  flex: 1 1 0;
 }
-.trace-context h4 { font-size: 0.9rem; margin: 0 0 0.2rem; }
 .trace-row { max-width: 80ch; font-size: 0.9rem; }
 .trace-row > summary {
   display: flex;
@@ -634,8 +638,18 @@ details.sys-details summary { cursor: pointer; font-style: italic; }
 .trace-row[open] > summary::before, .resp-item[open] > summary::before { transform: rotate(90deg); }
 .trace-row > summary:hover, .resp-item > summary:hover .resp-title { text-decoration: underline; }
 .trace-row > :not(summary) { margin: 0.2rem 0 0.55rem 1rem; }
+.case-history { margin: 0.3rem 0 0.8rem; }
+.case-history > summary { color: var(--ink); font-size: 0.9rem; font-weight: 600; }
+.case-history > .orwell-quote {
+  margin: 0.4rem 0 0.65rem;
+  padding-block: 0;
+  border-left: 2px solid var(--rule);
+  line-height: 1.6;
+}
+.case-history > p { font-size: 0.85rem; }
 .trace-row pre, .bubble pre { border: 0; padding: 0; background: none; }
 .trace-text, .bubble { white-space: pre-wrap; }
+.bubble { font-size: 0.92rem; }
 .chat-turn { width: fit-content; max-width: min(78%, 70ch); font-size: 0.92rem; }
 .user-turn { margin: 0 0 1rem auto; }
 .speaker { margin: 0 0.6rem 0.15rem; }
@@ -660,14 +674,14 @@ details.sys-details summary { cursor: pointer; font-style: italic; }
   border: 0;
   background: none;
   font-family: inherit;
-  padding: 0.35rem 0.6rem;
+  padding: 0.3rem 0 0;
   cursor: pointer;
   text-decoration: underline;
   text-underline-offset: 0.15em;
 }
 .resp-body > .trace-row { margin-top: 0.65rem; }
 @media (max-width: 640px) {
-  .chat-turn { max-width: 90%; }
+  .chat-turn, .assistant-turn .bubble { max-width: 90%; }
   .resp-item > summary { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.5rem; }
   .resp-item > summary > span { grid-column: 2; margin-left: 0; }
   .trace-row > summary { padding-block: 0.35rem; }

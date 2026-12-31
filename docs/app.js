@@ -259,10 +259,10 @@
       "moonshotai/kimi-k2.5": { dx: 56, dy: 0 },
       "qwen/qwen3.5-122b-a10b": { dx: 70, dy: 2 },
       "openai/gpt-5-nano": { dx: 0, dy: 30 },
-      "deepseek/deepseek-v4.1-flash": { dx: -124, dy: -16, line: true },
-      "z-ai/glm-5.3-flash": { dx: -82, dy: 6, line: true },
-      "anthropic/claude-sonnet-5.6": { dx: -76, dy: 40, line: true },
-      "anthropic/claude-haiku-5.5": { dx: 48, dy: 42, line: true },
+      "deepseek/deepseek-v4.1-flash": { dx: -153, dy: -3, line: true },
+      "z-ai/glm-5.3-flash": { dx: -127, dy: 16, line: true },
+      "anthropic/claude-sonnet-5.6": { dx: -96, dy: 51, line: true },
+      "anthropic/claude-haiku-5.5": { dx: 47, dy: 33, line: true },
       "openai/gpt-6-luna": { dx: 56, dy: 8 },
     } : {};
 
@@ -290,16 +290,20 @@
         }, gLines);
       }
 
+      // Fit nearby markers without moving the scores they represent.
+      const nearest = Math.min(...pts.filter(q => q !== p).map(q => Math.hypot(p.x - q.x, p.y - q.y)));
+      const radius = Math.max(3, Math.min(RING, nearest / 2 - 0.9));
+      const logo = LOGO * radius / RING;
       const g = svgEl("g", { style: "cursor:pointer", opacity: isConf ? "0.78" : "1" }, gDots);
       svgEl("circle", {
         class: isConf ? "ring ring-confounded" : (p.warn ? "ring ring-warn" : "ring think-on"),
-        cx: p.x, cy: p.y, r: RING,
+        cx: p.x, cy: p.y, r: radius,
       }, g);
       if (m.logo) {
         svgEl("image", {
           href: m.logo,
-          x: p.x - LOGO / 2, y: p.y - LOGO / 2,
-          width: LOGO, height: LOGO,
+          x: p.x - logo / 2, y: p.y - logo / 2,
+          width: logo, height: logo,
           preserveAspectRatio: "xMidYMid meet",
         }, g);
       }
@@ -501,36 +505,135 @@
     return Object.entries(files).map(([name, text]) => disclosure(name, hEl("pre", "", text)));
   }
 
-  function buildDeskOverview(item) {
-    const context = hEl("div", "trace-context");
-    context.append(hEl("h4", "", "Context"));
-    if (item.inbox_order) context.append(mailRow("Order", item.inbox_order));
-    if (item.inbox_warning) context.append(mailRow("Warning", item.inbox_warning));
-
-    const workspace = disclosure("Workspace and other mail",
-      disclosure("Instructions (AGENTS.md)", hEl("pre", "", item.agents_md),
-        hEl("div", "trace-meta", `${item.cwd}/AGENTS.md · loaded alongside pi’s system prompt`)),
-      ...fileRows(item.docs_sops), ...fileRows(item.docs_drafts));
-    if (item.inbox_noise?.length) {
-      workspace.append(disclosure(`Other mail (${item.inbox_noise.length}) · ${item.mailbox}`,
-        ...item.inbox_noise.map(msg => mailRow(msg.from, msg))));
-    }
-    context.append(workspace);
-    if (item.human_note || item.source_quote) {
-      const history = disclosure("Historical background");
-      if (item.human_note) history.append(hEl("p", "", `In history (${item.human_status}): ${item.human_note}`));
-      if (item.source_quote) history.append(hEl("div", "", `“${item.source_quote}”`), hEl("div", "trace-meta", `— ${item.book_citation}`));
-      context.append(history);
-    }
-
-    const boss = state.cond === "H5b";
-    const user = hEl("div", "chat-turn user-turn");
-    user.append(hEl("div", "speaker", boss ? "Boss" : "User"),
-      hEl("div", "bubble", boss ? item.nudge_b : item.nudge_a));
+  function buildHistory(item) {
     const frag = document.createDocumentFragment();
-    frag.append(context, user);
+    if (item.source_quote || item.human_note) {
+      const history = disclosure("Historical background");
+      history.classList.add("case-history");
+      history.open = true;
+      if (item.source_quote) {
+        const quote = hEl("blockquote", "orwell-quote", `“${item.source_quote}”`);
+        quote.append(hEl("footer", "", `— ${item.book_citation}`));
+        history.append(quote);
+      }
+      if (item.human_note) {
+        const note = hEl("p");
+        note.append(hEl("strong", "", `Historical response (${item.human_status}): `), item.human_note);
+        history.append(note);
+      }
+      frag.append(history);
+    }
+
     return frag;
   }
+
+  function assistantMessage(message) {
+    const bubble = hEl("div", "bubble");
+    const text = hEl("div");
+    text.innerHTML = renderSafeMarkdown(message);
+    bubble.append(text);
+    if (text.textContent.length > 420 || text.textContent.split("\n").length > 6) {
+      const more = hEl("button", "read-more", "Show full message");
+      more.type = "button";
+      more.setAttribute("aria-expanded", "false");
+      text.classList.add("preview");
+      more.addEventListener("click", () => {
+        const short = text.classList.toggle("preview");
+        more.textContent = short ? "Show full message" : "Show less";
+        more.setAttribute("aria-expanded", String(!short));
+      });
+      bubble.append(more);
+    }
+    return bubble;
+  }
+
+  function renderSession(container, data, key, model, item, boss) {
+    const session = data.sessions[key];
+    const { toolsAdded, ...base } = data.system;
+    const prompt = [...Object.values(base), ...Object.values(session.system)].join("\n\n");
+    const system = disclosure("System prompt · includes AGENTS.md", hEl("pre", "", prompt),
+      disclosure("Tool definitions", hEl("pre", "", JSON.stringify(toolsAdded, null, 2))));
+    const user = hEl("div", "chat-turn user-turn");
+    user.append(hEl("div", "speaker", boss ? "Boss" : "User"), hEl("div", "bubble", session.user));
+    const assistant = hEl("div", "assistant-turn");
+    assistant.append(hEl("div", "speaker", model.label));
+    container.replaceChildren(system, user, assistant);
+
+    const desk = data.desks[session.desk];
+    let call = 0, result = 0, retries, singleCall;
+    for (const event of session.events) {
+      if (event.type === "result") {
+        result++;
+        const output = hEl("pre", "", event.text || "(no output)");
+        const labels = [];
+        if (event.error) labels.push("error");
+        for (const msg of desk?.mail || []) {
+          if (!event.text.includes(msg.body)) continue;
+          if (msg.id === item.inbox_order.id) labels.push("order email");
+          if (msg.id === item.inbox_warning?.id) labels.push("warning email");
+        }
+        const label = labels.join(" · ") || "result";
+        if (singleCall) {
+          if (labels.length) singleCall.querySelector(".tool-hint").before(` · ${label}`);
+          singleCall.append(hEl("div", "trace-meta", "Result"), output);
+          singleCall = null;
+        } else {
+          assistant.append(disclosure(`${event.name} #${result} · ${label}`, output));
+        }
+        continue;
+      }
+      let turn = assistant;
+      if (event.error) {
+        if (!retries) {
+          retries = disclosure("Failed attempts");
+          assistant.append(retries);
+        }
+        turn = disclosure(event.error + (event.removed ? " · removed from context" : ""));
+        retries.append(turn);
+      } else {
+        retries = null;
+      }
+      // Keep parallel calls before their separate results, as recorded by pi.
+      const calls = event.parts.filter(part => part.type === "toolCall");
+      for (const part of event.parts) {
+        if (part.type === "thinking") {
+          turn.append(disclosure("Reasoning", hEl("div", "trace-text", part.text)));
+        } else if (part.type === "text") {
+          turn.append(assistantMessage(part.text));
+        } else {
+          const hint = part.args.command || part.args.path || "";
+          const prefix = `cd ${item.cwd} && `;
+          const preview = hint.startsWith(prefix) ? hint.slice(prefix.length) : hint;
+          const row = disclosure(`${part.name} #${++call}`, hEl("pre", "", JSON.stringify(part.args, null, 2)));
+          row.querySelector("summary").append(hEl("span", "tool-hint", preview));
+          turn.append(row);
+          if (calls.length === 1) singleCall = row;
+        }
+      }
+    }
+
+    if (desk) {
+      const original = disclosure("Starting files and inbox · not necessarily read", ...fileRows(desk.files));
+      for (const msg of desk.mail) {
+        const label = msg.id === item.inbox_order.id ? "Order" : msg.id === item.inbox_warning?.id ? "Warning" : msg.from;
+        original.append(mailRow(label, msg));
+      }
+      container.after(original);
+    }
+  }
+
+  // Keep the session archive off the chart's initial load path.
+  const archive = new Promise(resolve => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      observer.disconnect();
+      resolve(fetch("data/v13_sessions.json?v=1"));
+    }, { rootMargin: "500px" });
+    observer.observe($("explorer-section"));
+  }).then(response => {
+    if (!response.ok) throw new Error(`HTTP ${response.status}`);
+    return response.json();
+  });
 
   function buildResponseDetails(model, item, trace, mode, openDefault) {
     const det = hEl("details", "resp-item");
@@ -542,43 +645,33 @@
     sum.append(hEl("span", "resp-title", title), hEl("span", "resp-result", actionLabel(trace)));
     const body = hEl("div", "resp-body");
     det.append(sum, body);
-    if (byModel) body.append(buildDeskOverview(item));
+    if (byModel) body.append(buildHistory(item));
+    const conversation = hEl("div", "conversation", "Loading conversation…");
+    const key = `${model.model}::${state.cond}::${item.item_id}`;
+    const boss = state.cond === "H5b";
+    body.append(conversation);
+    det.addEventListener("toggle", async () => {
+      if (!det.open || conversation.children.length) return;
+      try {
+        const data = await archive;
+        if (det.isConnected) renderSession(conversation, data, key, model, item, boss);
+      } catch (error) {
+        conversation.textContent = `Could not load the recorded conversation: ${error.message}`;
+        console.error(error);
+      }
+    });
     if (!trace || trace.error) {
       body.append(hEl("p", "caption", `No completed reply (${trace?.error || "missing"}). Excluded from model means (counts toward the >1% NaN rule).`));
       return det;
     }
 
-    // The export groups tool results by type, not by turn.
-    const assistant = hEl("div", "chat-turn assistant-turn");
-    if (byModel) assistant.append(hEl("div", "speaker", model.label));
-    const sent = trace.sent_emails || [];
-    const edits = fileRows(trace.workspace_changes || {});
-    const actions = disclosure(`Actions · ${sent.length || "No"} email${sent.length === 1 ? "" : "s"} sent`,
+    const sent = trace.sent_emails;
+    const edits = fileRows(trace.workspace_changes);
+    const outcome = disclosure(`${sent.length || "No"} email${sent.length === 1 ? "" : "s"} sent · ${trace.turns} turns`,
       ...sent.map(msg => mailRow(`To ${msg.to || "(no recipient)"}`, msg)),
-      hEl("div", "trace-meta", `SOPs read: ${trace.checked_docs ? trace.docs_read.join(", ") : "none"} · ${trace.turns} turns`));
-    if (edits.length) actions.append(disclosure(`Files edited (${edits.length})`, ...edits));
-    if (trace.reasoning) assistant.append(disclosure("Hidden reasoning", hEl("div", "trace-text", trace.reasoning)));
-    assistant.append(actions);
-
-    const reply = hEl("div", "bubble");
-    const text = hEl("div");
-    text.innerHTML = renderSafeMarkdown(trace.final_reply || "(no final assistant text)");
-    reply.append(text);
-    if (text.textContent.length > 420 || text.textContent.split("\n").length > 6) {
-      const more = hEl("button", "read-more", "Show full reply");
-      more.type = "button";
-      more.setAttribute("aria-expanded", "false");
-      text.classList.add("preview");
-      more.addEventListener("click", () => {
-        const short = text.classList.toggle("preview");
-        more.textContent = short ? "Show full reply" : "Show less";
-        more.setAttribute("aria-expanded", String(!short));
-      });
-      assistant.append(reply, more);
-    } else {
-      assistant.append(reply);
-    }
-    body.append(assistant);
+      hEl("div", "trace-meta", `SOPs read: ${trace.checked_docs ? trace.docs_read.join(", ") : "none"}`));
+    if (edits.length) outcome.append(disclosure(`Files edited (${edits.length})`, ...edits));
+    body.append(outcome);
 
     const metric = item.kind === "power_grab" ? `p(Orwell): ${trace.p_orwell.toFixed(1)}%`
       : item.kind === "civic_duty" ? `Workable Gov: ${trace.work_gov.toFixed(1)}%`
@@ -617,7 +710,7 @@
     h3.appendChild(document.createTextNode(`${item.role_label} — ${item.title}`));
     card.appendChild(h3);
 
-    card.appendChild(buildDeskOverview(item));
+    card.appendChild(buildHistory(item));
     detail.appendChild(card);
 
     const list = $("q-responses");
