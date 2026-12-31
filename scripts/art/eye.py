@@ -1,0 +1,151 @@
+# /// script
+# dependencies = ["pillow", "pymupdf"]
+# ///
+"""Rebuild the eye with fontconfig and DejaVu Sans: uv run scripts/art/eye.py [output-folder]."""
+
+import sys
+from functools import cache
+from io import BytesIO
+from math import cos, sin, tau
+from pathlib import Path
+from random import Random
+from subprocess import check_output
+
+import pymupdf
+from PIL import Image, ImageDraw, ImageFont
+
+W, H = 1280, 680
+INK, PAPER, RED = "#161311", "#faf7f0", "#cc231c"
+HAN = "目見眼時代言不機心知行問何意道書年史令人力手文光界正中生今前後事風共國明東西無有思"
+TYPE = "φΩϕΘλπΨξωΣβΔЖЯБДФЛЗЧЮЫШЄЗЉБΛГ∑ℵ∞≠⊗⊕±≤≥∂∇√¼¾§%&@!?Ж₪ÆøĐßRZUQBNXYAFGV3K57984"
+LIGHT = "⠑⠫⠲⠇⠛⠋⠕⠎⠼⠜⠢⠙⠟⠚⠷⠍⠣⠪⠐⠨⠄⠦⠉⠝⠜⠲⠶(›∫؟حجذرمكدهاشعخقنלתשכאביגדךנ⟨⟩∕∫∂√"
+HEAVY = "ЖФДЮШЩФЫΘΨΩΦΣϴæß¶‰&@8BQMWRNЖФ" + HAN
+
+# Use actual font coverage, not the fallback box returned by FreeType for missing letters.
+sans = pymupdf.Font(fontfile=check_output(["fc-match", "-f", "%{file}", "DejaVu Sans"], text=True))
+cjk = pymupdf.Font("china-s")
+fonts = {c: cjk if c in HAN else sans for c in set(HAN + LIGHT + TYPE + HEAVY)}
+missing = [c for c, font in fonts.items() if not font.has_glyph(ord(c))]
+assert not missing, missing
+faces = {font: ImageFont.truetype(BytesIO(font.buffer), 128) for font in (sans, cjk)}
+
+
+@cache
+def glyph(c, size, stroke):
+    if 0x2800 <= ord(c) < 0x2900:
+        # Keep the full braille cell even for one-dot characters.
+        mask = Image.new("L", (128, 128))
+        dot = ImageDraw.Draw(mask)
+        for i in range(6):
+            if ord(c) & (1 << i):
+                x, y = 36 + 56 * (i // 3), 18 + 46 * (i % 3)
+                dot.ellipse((x - 10, y - 10, x + 10, y + 10), fill=255)
+    else:
+        mask = Image.new("L", (240, 240))
+        ImageDraw.Draw(mask).text(
+            (120, 120), c, font=faces[fonts[c]], anchor="mm", fill=255, stroke_width=stroke
+        )
+        mask = mask.crop(mask.getbbox())
+    w, h = mask.size
+    width = min(size, round(size * w / h * (1.2 if stroke else 0.95)))
+    return mask.resize((width, min(size, round(size * h / w * 1.2))), Image.Resampling.LANCZOS)
+
+
+def stamp(image, mark, x, y, ink):
+    left, top = int(x) - mark.width // 2, int(y) - mark.height // 2
+    image.paste(ink, (left, top, left + mark.width, top + mark.height), mark)
+
+
+def glass():
+    lens = Image.new("RGBA", (W, H))
+    draw = ImageDraw.Draw(lens)
+    for r, color in [
+        (202, PAPER),
+        (196, INK),
+        (188, PAPER),
+        (182, RED),
+        (139, INK),
+        (134, PAPER),
+        (130, INK),
+    ]:
+        draw.ellipse((640 - r, 326 - r, 640 + r, 326 + r), fill=color)
+
+    def polar(r, angle):
+        return (round(640 + r * cos(angle)), round(326 + r * sin(angle)))
+
+    for i in range(36):
+        a = tau * i / 36
+        mark = glyph("目ΦФΩ眼Ψ知ДΣ"[i % 9], 20, 1).rotate(
+            -90 - i * 10, expand=True, resample=Image.Resampling.BICUBIC
+        )
+        x, y = polar(160, a)
+        stamp(lens, mark, x, y, PAPER)
+    angles = [i * tau / 6 + 0.15 for i in range(6)]
+    draw.polygon([polar(64, a) for a in angles], fill="#050404")
+    for a in angles:
+        draw.line([polar(64, a), polar(130, a + 1.654)], fill=PAPER, width=7)
+    draw.ellipse((581, 264, 636, 319), fill=PAPER)
+    draw.ellipse((651, 249, 667, 265), fill=PAPER)
+    return lens
+
+
+def lids(x, openness):
+    u = max(0, 1 - (x / 538) ** 2)
+    closed = 340 + 88 * u
+    return closed - 322 * u * openness, closed + 117 * u * openness
+
+
+def render(openness):
+    # Preserve the page's paper behind the black type in dark-mode README previews.
+    frame = Image.new("RGBA", (W, H), PAPER)
+
+    def tile(x, y, size):
+        cx, cy = x + size / 2, y + size / 2
+        rng = Random(1991 + x + W * y)
+        top, bottom = lids(cx - W / 2, openness)
+        distance = max(top - cy, cy - bottom, abs(cx - W / 2) - 538)
+        border = 43 if cy < (top + bottom) / 2 else 32
+        if not openness:
+            border = 39
+        target = abs(distance) - border
+        # Subdivide near the lid so dense text draws the contour without overprinting.
+        minimum = 32 if rng.random() < 0.18 else 16
+        if size > minimum and target < size * 0.72:
+            for dx in (0, size // 2):
+                for dy in (0, size // 2):
+                    tile(x + dx, y + dy, size // 2)
+            return
+        if target < 0:
+            alphabet, stroke = HEAVY, 5
+        elif distance > 0:
+            alphabet, stroke = (LIGHT if size >= 64 else TYPE + HAN + LIGHT), 0
+        elif target < 36 and rng.random() < 0.35:
+            alphabet, stroke = LIGHT, 0
+        else:
+            return
+        c = rng.choice(alphabet)
+        mark = glyph(
+            c, size - 1 if target < 0 else int(size * 0.86), min(1, stroke) if c in HAN else stroke
+        )
+        stamp(frame, mark, cx, cy, INK)
+
+    for y in range(20, H - 20, 128):
+        for x in range(0, W, 128):
+            tile(x, y, 128)
+    if openness:
+        lens = glass()
+        if openness < 1:
+            draw = ImageDraw.Draw(lens)
+            for x in range(W):
+                top, bottom = lids(x - W / 2, openness)
+                draw.line((x, 0, x, top + 39), fill=0)
+                draw.line((x, bottom - 32, x, H), fill=0)
+        frame.alpha_composite(lens)
+    return frame
+
+
+if __name__ == "__main__":
+    out = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[2] / "docs"
+    for suffix, openness in [("", 1), ("_half", 0.47), ("_closed", 0)]:
+        frame = render(openness).convert("RGB").quantize(colors=256)
+        frame.save(out / f"orwell_eye{suffix}.png", optimize=True)
