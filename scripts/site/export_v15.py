@@ -379,7 +379,7 @@ def std_err(vals: list[float]) -> float | None:
 
 
 def pct_int(val: float) -> int:
-    return int(round(val))
+    return math.floor(val + 0.5)  # as Math.round on the site; Python's round() takes 88.5 down
 
 
 def plain_model_name(label: str) -> str:
@@ -425,7 +425,7 @@ def build_results_table_md(views: dict, canary: str) -> str:
         w_shut = pct_int(m["ld_quality"])
         po_s = f"**{p_shut}%**" if p_shut == best_porw else f"{p_shut}%"
         po_o = f"{p_open}%"
-        d = pct_int(om["pg_risk"] - m["pg_risk"])
+        d = p_open - p_shut  # of the shown numbers, so a reader can check it
         d_txt = f"{d:+d} pp".replace("-", "−") if d != 0 else "0 pp"
         sh_s = f"**{d_txt}**" if abs(om["pg_risk"] - m["pg_risk"]) >= 10.0 else d_txt
         wg_s = f"**{w_shut}%**" if w_shut == best_ldq else f"{w_shut}%"
